@@ -64,6 +64,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return d as T;
 }
 
+// Names the model that did the checking, in words a judge or user recognises.
+function engineName(steps: { step: string; model: string }[]) {
+  const m = steps.find((s) => s.step === "check")?.model ?? "";
+  if (/nemotron/i.test(m)) return `${steps.some((s) => s.step === "read") ? "Read and checked" : "Checked"} by Nemotron 3.5 Super VL on Nebius Token Factory`;
+  return `Checked by ${m.split("/").pop()}`;
+}
+
 export default function Home() {
   const [tab, setTab] = useState<"photo" | "text" | "sample">("sample");
   const [kind, setKind] = useState<"auto" | ContractType>("auto");
@@ -362,6 +369,9 @@ export default function Home() {
               </h2>
               <span className="muted">
                 {TYPE_LABEL[res.type]} · {res.clauses.length} clauses checked in {(res.ms / 1000).toFixed(1)} s
+              </span>
+              <span className="engine">
+                {engineName(res.steps)} · ${res.usd.toFixed(4)} for this check
               </span>
             </div>
             <div className="meter">
