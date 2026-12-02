@@ -12,6 +12,7 @@ type Result = {
   ms: number;
   usd: number;
   config: string;
+  notice?: string;
   error?: string;
 };
 type Sample = { id: string; title: string; text: string; type: string };
@@ -206,6 +207,7 @@ export default function Home() {
             ))}
           </details>
 
+          {res.notice && <p className="muted">{res.notice}</p>}
           <div className="steps">
             {res.steps.map((s, i) => (
               <div key={i}>
