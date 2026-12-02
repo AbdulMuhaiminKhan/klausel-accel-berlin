@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="wrap">
           <header className="top">
-            <Link className="brand" href="/"><span className="dot" aria-hidden="true" />Klausel</Link>
+            <Link className="brand" href="/"><span className="dot" aria-hidden="true">§</span>Klausel</Link>
             <div className="navrow">
               <Nav />
               <ThemeToggle />

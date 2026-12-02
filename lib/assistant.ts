@@ -7,7 +7,7 @@ import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, p
 export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackModel());
 
 type Point = { clause: string; title: string; quote: string; ask: string; law?: string };
-type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[]; points?: Point[] };
+type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[]; points?: Point[]; proposals?: { clause: string; german: string }[] };
 
 function context({ type, clauses, flags }: Ctx) {
   const flagged = flags
@@ -76,6 +76,12 @@ export async function letter(ctx: Ctx, stage: "before" | "after") {
           picked
             ? `\n\nAlso raise these points the user picked from the wider review, one numbered paragraph each, as questions or requests for written clarification (not as accusations), citing the section number from the clause:\n${picked}`
             : ""
+        }${
+          ctx.proposals?.length
+            ? `\n\nFor these clauses the user already has replacement wording. Propose it word for word in the letter, introduced like "Wir schlagen folgende Formulierung vor:":\n${ctx.proposals
+                .map((p) => `- [${p.clause}] "${p.german}"`)
+                .join("\n")}`
+            : ""
         }`,
       },
     ],
@@ -84,7 +90,41 @@ export async function letter(ctx: Ctx, stage: "before" | "after") {
   return { ...out, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
 }
 
-const TERMS_SYSTEM = `Extract the key terms of this German contract for the person who signs it. Use only what the clauses say.
+// ---- fair rewrite of one clause --------------------------------------------------
+
+const REWRITE_SYSTEM = `You redraft ONE clause of a German contract so that it is fair and in line with German law, for the weaker party (tenant, employee or consumer) to propose to the other side.
+Rules:
+- Keep the original German wording, numbering, names, amounts and structure wherever they are fine. Change only what the problem requires, so the change is small and easy to accept.
+- Follow the legal source and the requested change given. Do not add new obligations for either side.
+- Write the clause in formal contract German. Keep numbers exactly as written unless the fix requires changing them (e.g. a deposit cap).
+Answer with JSON only: {"german":"the full redrafted clause","english":"a faithful English translation of the redrafted clause","change":"one sentence in plain English: what changed and why"}`;
+
+export async function rewrite(ctx: Ctx, clauseId: string, issue: { title: string; why?: string; law?: string; ask?: string; quote?: string }) {
+  const clause = ctx.clauses.find((c) => c.id === clauseId);
+  if (!clause) throw new Error("That clause is not in this contract.");
+  const m = helperModel();
+  const { out, res } = await completeJson<{ german: string; english: string; change: string }>(
+    m,
+    REWRITE_SYSTEM,
+    [
+      {
+        type: "text",
+        text: `Contract type: ${TYPE_NAMES[ctx.type]}
+
+Clause [${clause.id}]:
+${clause.text}
+
+Problem: ${issue.title}${issue.quote ? `\nProblem wording: "${issue.quote}"` : ""}${issue.why ? `\nWhy: ${issue.why}` : ""}${issue.law ? `\nLegal source: ${issue.law}` : ""}${issue.ask ? `\nRequested change: ${issue.ask}` : ""}`,
+      },
+    ],
+    1500,
+  );
+  const german = String(out.german ?? "").trim();
+  if (!german || german === clause.text.trim()) throw new Error("No fairer wording came back. Please try again.");
+  return { clause: clause.id, original: clause.text, german, english: String(out.english ?? ""), change: String(out.change ?? ""), model: res.model, ms: res.ms, usd: cost(m, res.usage) };
+}
+
+const TERMS_SYSTEM =`Extract the key terms of this German contract for the person who signs it. Use only what the clauses say.
 Answer with JSON only:
 {"items":[{"label":"Notice period","value":"3 months to the end of a month","clause":"c7"}],
  "money":[{"label":"Monthly rent (net cold)","value":"850 EUR","clause":"c3"}],

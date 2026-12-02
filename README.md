@@ -11,11 +11,12 @@ Built for Accel AI Innovate: Berlin (2 Dec 2026) on open models via Nebius Token
 4. **Check**: Nemotron matches clauses against a fixed catalog of 24 red-flag types, each with its statute or court ruling (`lib/catalog.ts`), and quotes the clause.
 5. **Verify**: a flag is kept only if its quote appears word for word in the clause and its id is in the catalog.
 6. **Wider review**: in parallel, Nemotron reads the whole contract (long ones in parts, side by side) like a tenant advisor and lists everything worth raising beyond the 24 rules: rent increase mechanisms, waived rights, access and keys, dates in the past. Each point needs a verified quote too. The verdict ("clarify before signing", "proceed with care", "looks standard") is computed from the verified points, not written by the model.
-7. **Negotiation pack**: the user ticks the points they care about and Klausel writes one German letter to the landlord, employer or provider, with an English translation. Text PDFs are read in full (up to 40 pages); scans up to 6 pages.
+7. **Fair wording**: on any flagged clause or review point, Nemotron redrafts the clause in fair German, shown as tracked changes against the original with an English translation. The letter then proposes that wording word for word.
+8. **Negotiation pack**: the user ticks the points they care about and Klausel writes one German letter to the landlord, employer or provider, with an English translation. Text PDFs are read in full (up to 40 pages); scans up to 6 pages.
 
 ## Why Nemotron 3.5 Super VL
 
-Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius Token Factory: reading phone photos of the pages, matching clauses to the catalog, the contract chat, the letter, key terms and the offer comparison.
+Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius Token Factory: reading phone photos of the pages, matching clauses to the catalog, redrafting clauses in fair wording, the contract chat, the letter, key terms and the offer comparison.
 
 - **Vision and reasoning in one model.** People have their contract on paper. One model reads the photo and does the legal matching, with no separate OCR service.
 - **Grounded, not free-form.** The model can only pick from 24 sourced rules and must quote the contract word for word; the verifier drops anything else.
