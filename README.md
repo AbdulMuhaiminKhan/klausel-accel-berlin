@@ -17,7 +17,7 @@ Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius 
 
 - **Vision and reasoning in one model.** People have their contract on paper. One model reads the photo and does the legal matching, with no separate OCR service.
 - **Grounded, not free-form.** The model can only pick from 24 sourced rules and must quote the contract word for word; the verifier drops anything else.
-- **Cheap enough for consumers.** On our benchmark it costs $0.0014 per contract against $0.028 for Claude Opus 5.5 asked directly, with a higher F1 (1.00 against 0.96) and no legal clauses wrongly flagged (0% against 5.3%).
+- **Cheap enough for consumers.** On our benchmark it costs $0.0021 per contract against $0.028 (about 14 times less) for Claude Opus 5.5 asked directly, with a higher F1 (1.00 against 0.96) and no legal clauses wrongly flagged (0% against 5.3%).
 - **Open weights.** A tenant association or a relocation agency could run it themselves, so contracts never have to leave their servers.
 
 ## Measuring it

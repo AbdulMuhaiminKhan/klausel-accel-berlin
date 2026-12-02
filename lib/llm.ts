@@ -15,24 +15,26 @@ export type ModelRef = {
 const num = (v: string | undefined, d: number) => (v ? Number(v) : d);
 
 // Model ids are set by environment so they can match the live Token Factory list.
+// Default prices: Token Factory list prices read 2 Dec 2026 (Nemotron 3.5 Super VL $0.30/$0.90,
+// DeepSeek V4.1 Flash $0.30/$1.20 per 1M tokens) and Claude Opus 5.5 at $4/$20.
 export const MODELS = {
   reader: {
     provider: "tokenfactory",
     model: process.env.TF_VISION_MODEL || "nvidia/Nemotron-3.5-Super-VL",
-    priceIn: num(process.env.TF_VISION_PRICE_IN, 0.2),
-    priceOut: num(process.env.TF_VISION_PRICE_OUT, 0.6),
+    priceIn: num(process.env.TF_VISION_PRICE_IN, 0.3),
+    priceOut: num(process.env.TF_VISION_PRICE_OUT, 0.9),
   },
   checker: {
     provider: "tokenfactory",
     model: process.env.TF_CHECK_MODEL || process.env.TF_VISION_MODEL || "nvidia/Nemotron-3.5-Super-VL",
-    priceIn: num(process.env.TF_CHECK_PRICE_IN, 0.2),
-    priceOut: num(process.env.TF_CHECK_PRICE_OUT, 0.6),
+    priceIn: num(process.env.TF_CHECK_PRICE_IN, 0.3),
+    priceOut: num(process.env.TF_CHECK_PRICE_OUT, 0.9),
   },
   alt: {
     provider: "tokenfactory",
     model: process.env.TF_ALT_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    priceIn: num(process.env.TF_ALT_PRICE_IN, 0.1),
-    priceOut: num(process.env.TF_ALT_PRICE_OUT, 0.4),
+    priceIn: num(process.env.TF_ALT_PRICE_IN, 0.3),
+    priceOut: num(process.env.TF_ALT_PRICE_OUT, 1.2),
   },
   baseline: {
     provider: "anthropic",
