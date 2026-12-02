@@ -1,0 +1,85 @@
+{
+  "name": "Klausel: contract dates to calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "klausel-dates",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Contract dates in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "klausel-dates"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { contract, dates } = $input.first().json.body;\nconst parse = (v) => { const m = String(v).match(/(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})/); return m ? `${m[3]}${m[2].padStart(2,\"0\")}${m[1].padStart(2,\"0\")}` : null; };\nconst esc = (s) => String(s).replace(/[\\\\,;]/g, (c) => `\\\\${c}`).replace(/\\n/g, \" \");\nconst stamp = new Date().toISOString().replace(/[-:]/g, \"\").slice(0, 15) + \"Z\";\nconst events = (dates || []).filter((d) => parse(d.value)).map((d, i) => [\n  \"BEGIN:VEVENT\", `UID:klausel-${parse(d.value)}-${i}@klausel`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${parse(d.value)}`,\n  `SUMMARY:${esc(`${d.label}: ${contract}`)}`, `DESCRIPTION:${esc(`From your contract check in Klausel (${d.value}).`)}`,\n  \"BEGIN:VALARM\", \"TRIGGER:-P14D\", \"ACTION:DISPLAY\", `DESCRIPTION:${esc(`In two weeks: ${d.label}`)}`, \"END:VALARM\", \"END:VEVENT\",\n].join(\"\\r\\n\"));\nreturn [{ json: { ics: [\"BEGIN:VCALENDAR\", \"VERSION:2.0\", \"PRODID:-//Klausel//Contract dates via n8n//EN\", ...events, \"END:VCALENDAR\"].join(\"\\r\\n\") } }];"
+      },
+      "name": "Build calendar file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.ics }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/calendar; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Send calendar file",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Contract dates in": {
+      "main": [
+        [
+          {
+            "node": "Build calendar file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build calendar file": {
+      "main": [
+        [
+          {
+            "node": "Send calendar file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}
