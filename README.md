@@ -40,6 +40,10 @@ npx tsx scripts/eval.ts nemotron-photo,claude-photo
 
 Results are in `data/results.json` and on `/eval`. The test contracts are synthetic and written against the catalog, so real contracts will score lower.
 
+## Privacy
+
+Nothing is stored by default: you never need an account, and checks stay in your browser. Accounts are optional (Supabase, only when `NEXT_PUBLIC_SUPABASE_URL` is set). If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt): contract type, rule id, title, law, the quoted clause (max 300 characters) and any fair wording you generated. Never the contract text or the transcript. Row-level security limits each row to its owner. Delete it any time under My checks.
+
 ## Run
 
 ```

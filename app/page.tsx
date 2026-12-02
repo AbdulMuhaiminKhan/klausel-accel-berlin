@@ -3,6 +3,7 @@ import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
 import { contractName, saveToLibrary } from "@/lib/ui";
+import { SaveCheck } from "./_components/Account";
 
 type ContractType = "rental" | "employment" | "subscription";
 type Info = { title: string; severity: "high" | "medium"; why: string; law: string; ask: string };
@@ -532,7 +533,7 @@ export default function Home() {
           <button className="btn" disabled={!ready || busy} onClick={run}>
             {busy ? "Checking…" : "Check contract"}
           </button>
-          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them.</span>
+          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them. If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt). Delete it any time.</span>
         </div>
         {busy && (
           <div className="progress" aria-live="polite">
@@ -570,6 +571,7 @@ export default function Home() {
             </div>
           </div>
           {res.notice && <p className="muted">{res.notice}</p>}
+          <SaveCheck type={res.type} title={`${TYPE_LABEL[res.type]}, ${res.flags.length} flag(s)`} flags={res.flags} fair={Object.values(rw).flatMap((r) => (r.data ? [r.data] : []))} />
 
           <div className="card terms">
             <h3 className="sub">Key terms at a glance</h3>
