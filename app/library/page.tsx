@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useState } from "react";
+import { loadLibrary, removeFromLibrary, type Saved, TYPE_LABEL } from "@/lib/ui";
+
+export default function Library() {
+  const [items, setItems] = useState<Saved[] | null>(null);
+  useEffect(() => {
+    setItems(loadLibrary());
+  }, []);
+
+  if (items === null) return <main />;
+  const total = items.reduce((a, x) => a + x.flags.length, 0);
+  const counts = new Map<string, number>();
+  for (const x of items) for (const f of x.flags) counts.set(f.title, (counts.get(f.title) ?? 0) + 1);
+  const common = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const riskiest = [...items].sort(
+    (a, b) => b.flags.filter((f) => f.severity === "high").length - a.flags.filter((f) => f.severity === "high").length,
+  )[0];
+
+  function open(x: Saved) {
+    try {
+      localStorage.setItem("klausel.open", JSON.stringify({ text: x.text, type: x.type }));
+    } catch {}
+    location.href = "/";
+  }
+
+  return (
+    <main>
+      <h1 className="page">My contracts</h1>
+      <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server.</p>
+
+      {items.length === 0 ? (
+        <div className="card empty">
+          <h2 className="sub">No contracts yet</h2>
+          <p className="muted">Check a lease, job contract or subscription and it appears here, so you can come back to it.</p>
+          <a className="btn" href="/">
+            Check a contract
+          </a>
+        </div>
+      ) : (
+        <>
+          <p className="summaryline">
+            <b>{items.length}</b> contract{items.length > 1 ? "s" : ""} checked, <b>{total}</b> clause{total === 1 ? "" : "s"} to
+            push back on
+            {riskiest && riskiest.flags.length > 0 && (
+              <>
+                . Most at stake: <b>{riskiest.name}</b>
+              </>
+            )}
+            .
+          </p>
+          <div className="libgrid">
+            <ul className="liblist">
+              {items.map((x) => {
+                const high = x.flags.filter((f) => f.severity === "high").length;
+                return (
+                  <li key={x.id}>
+                    <button className="libitem" onClick={() => open(x)}>
+                      <span className="libname">{x.name}</span>
+                      <span className="muted">
+                        {TYPE_LABEL[x.type]} · {new Date(x.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      </span>
+                      <span className="meter">
+                        {high > 0 && <span className="chip">{high} likely invalid</span>}
+                        {x.flags.length - high > 0 && <span className="chip medium">{x.flags.length - high} to check</span>}
+                        {x.flags.length === 0 && <span className="chip ok">Looks fair</span>}
+                      </span>
+                    </button>
+                    <button
+                      className="ghost small"
+                      aria-label={`Remove ${x.name}`}
+                      onClick={() => {
+                        removeFromLibrary(x.id);
+                        setItems(loadLibrary());
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <aside className="card">
+              <h2 className="sub">Problems you keep meeting</h2>
+              {common.length === 0 ? (
+                <p className="muted">None so far.</p>
+              ) : (
+                <ol className="common">
+                  {common.map(([t, n]) => (
+                    <li key={t}>
+                      <span>{t}</span>
+                      <b>{n}×</b>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </aside>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

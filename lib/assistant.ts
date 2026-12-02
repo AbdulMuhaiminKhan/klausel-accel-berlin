@@ -101,3 +101,64 @@ export async function terms(ctx: Ctx) {
   const clean = (xs?: Term[]) => (xs ?? []).filter(ok).slice(0, 6);
   return { items: clean(out.items), money: clean(out.money), dates: clean(out.dates), model: res.model, usd: cost(m, res.usage) };
 }
+
+// ---- compare two contracts ----------------------------------------------------
+
+const COMPARE_SYSTEM = `You compare two German contracts of the same kind for the person choosing between them.
+Use only the clauses and red flags given. Cite clauses as A:c4 or B:c7.
+Answer with JSON only: {"winner":"A"|"B"|"tie","summary":"2-3 sentences in plain English","differences":[{"topic":"Deposit","a":"...","b":"...","better":"A"|"B"|"same"}]}
+Give 3 to 6 differences that matter most (money, term, notice, risky clauses). Values short, numbers copied exactly.`;
+
+export async function compare(a: Ctx, b: Ctx) {
+  const m = helperModel();
+  const res = await complete(
+    m,
+    COMPARE_SYSTEM,
+    [{ type: "text", text: `=== Contract A ===\n${context(a)}\n\n=== Contract B ===\n${context(b)}` }],
+    { json: true, maxTokens: 2000 },
+  );
+  const out = parseJson<{
+    winner: "A" | "B" | "tie";
+    summary: string;
+    differences: { topic: string; a: string; b: string; better: "A" | "B" | "same" }[];
+  }>(res.text);
+  return { ...out, differences: (out.differences ?? []).slice(0, 6), model: res.model, usd: cost(m, res.usage) };
+}
+
+// ---- general legal questions ----------------------------------------------------
+
+const QA_SYSTEM = `You are Klausel, a legal orientation assistant for people in Germany. You ONLY answer questions about German residential tenancy (Mietrecht), employment (Arbeitsrecht) and consumer subscription contracts (gym, mobile, internet, streaming).
+If the question is about anything else (criminal law, immigration status, tax, family law, another country, or not legal at all), set "inScope": false and say briefly what kind of help to look for instead.
+Rules:
+- Answer in the user's language, plain words, at most 170 words.
+- Prefer the reference rules below; cite their ids in "rules" when you rely on them. Name the statute (e.g. § 551 BGB) only if you are sure.
+- Say "usually" where it depends on the case, and name the facts that would change the answer.
+- End with where to get binding help: Mieterverein, trade union, Verbraucherzentrale or a lawyer.
+- Never claim to be a lawyer. Orientation, not legal advice.
+Answer with JSON only: {"inScope":true,"answer":"...","rules":["deposit_over_3"]}
+
+Reference rules:
+`;
+
+export async function legalQa(question: string, history: { role: "user" | "assistant"; text: string }[]) {
+  const { CATALOG } = await import("./catalog");
+  const m = helperModel();
+  const ref = CATALOG.map((f) => `- ${f.id} [${f.type}] ${f.title}: ${f.why} (${f.law})`).join("\n");
+  const convo = history
+    .slice(-6)
+    .map((h) => `${h.role === "user" ? "User" : "Klausel"}: ${h.text}`)
+    .join("\n");
+  const res = await complete(m, QA_SYSTEM + ref, [{ type: "text", text: `${convo ? `Conversation so far:\n${convo}\n\n` : ""}Question: ${question}` }], {
+    json: true,
+    maxTokens: 1500,
+  });
+  let out: { inScope?: boolean; answer: string; rules?: string[] } = { answer: res.text };
+  try {
+    out = parseJson(res.text);
+  } catch {}
+  const rules = (out.rules ?? [])
+    .map((id) => BY_ID[id])
+    .filter(Boolean)
+    .map((f) => ({ id: f.id, title: f.title, law: f.law }));
+  return { inScope: out.inScope !== false, answer: out.answer, rules, model: res.model, usd: cost(m, res.usage) };
+}
