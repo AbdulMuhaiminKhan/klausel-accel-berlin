@@ -61,6 +61,79 @@ function highlight(text = "", quote = "") {
   );
 }
 
+type Rewrite = { clause: string; original: string; german: string; english: string; change: string; ms: number; usd: number };
+type RwState = { busy?: boolean; err?: string; data?: Rewrite; lang?: "german" | "english" };
+
+// Word-level diff (longest common subsequence), so a redraft reads like tracked changes.
+function wordDiff(a: string, b: string): { op: "same" | "del" | "add"; text: string }[] {
+  const x = a.split(/(\s+)/).filter(Boolean);
+  const y = b.split(/(\s+)/).filter(Boolean);
+  if (x.length * y.length > 400_000) return [{ op: "del", text: a }, { op: "add", text: " " + b }];
+  const dp = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
+  for (let i = x.length - 1; i >= 0; i--)
+    for (let j = y.length - 1; j >= 0; j--) dp[i][j] = x[i] === y[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out: { op: "same" | "del" | "add"; text: string }[] = [];
+  const push = (op: "same" | "del" | "add", text: string) => {
+    const last = out[out.length - 1];
+    if (last && last.op === op) last.text += text;
+    else out.push({ op, text });
+  };
+  let i = 0, j = 0;
+  while (i < x.length && j < y.length) {
+    if (x[i] === y[j]) { push("same", x[i]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) push("del", x[i++]);
+    else push("add", y[j++]);
+  }
+  while (i < x.length) push("del", x[i++]);
+  while (j < y.length) push("add", y[j++]);
+  return out;
+}
+
+function Redline({ state, onRetry, onLang }: { state: RwState; onRetry: () => void; onLang: (l: "german" | "english") => void }) {
+  if (state.busy)
+    return (
+      <div className="redline loading" aria-live="polite">
+        <span className="bar" aria-hidden="true" />
+        Nemotron is redrafting this clause in fair German wording…
+      </div>
+    );
+  if (state.err)
+    return (
+      <div className="redline err-box" role="alert">
+        Couldn’t redraft this clause: {state.err}{" "}
+        <button className="ghost small" onClick={onRetry}>Try again</button>
+      </div>
+    );
+  const d = state.data;
+  if (!d) return null;
+  const lang = state.lang ?? "german";
+  return (
+    <div className="redline" aria-live="polite">
+      <div className="redhead">
+        <b>Fair version, as tracked changes</b>
+        <div className="seg mini" role="group" aria-label="Language">
+          <button aria-pressed={lang === "german"} onClick={() => onLang("german")}>Changes (German)</button>
+          <button aria-pressed={lang === "english"} onClick={() => onLang("english")}>English</button>
+        </div>
+      </div>
+      {lang === "german" ? (
+        <p className="diff" lang="de">
+          {wordDiff(d.original, d.german).map((p, k) =>
+            p.op === "same" ? <span key={k}>{p.text}</span> : p.op === "del" ? <del key={k}>{p.text}</del> : <ins key={k}>{p.text}</ins>,
+          )}
+        </p>
+      ) : (
+        <p className="diff">{d.english}</p>
+      )}
+      {d.change && <p className="change">{d.change}</p>}
+      <div className="row" style={{ marginTop: 8 }}>
+        <button className="ghost small" onClick={() => navigator.clipboard.writeText(d.german)}>Copy German wording</button>
+        <span className="muted">Added to your letter automatically · {(d.ms / 1000).toFixed(1)} s · ${d.usd.toFixed(4)}</span>
+      </div>
+    </div>
+  );
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json();
@@ -105,6 +178,7 @@ export default function Home() {
   const [reviewErr, setReviewErr] = useState("");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [showInfo, setShowInfo] = useState(false);
+  const [rw, setRw] = useState<Record<string, RwState>>({});
   const resultsRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -188,6 +262,7 @@ export default function Home() {
     setReview(null);
     setReviewErr("");
     setPicked(new Set());
+    setRw({});
     try {
       const body = { ...(tab === "photo" ? { images } : { text }), ...(kind === "auto" ? {} : { type: kind }) };
       const d = await post<Result>("/api/check", body);
@@ -239,6 +314,17 @@ export default function Home() {
       .catch((e) => setReviewErr((e as Error).message));
   }
 
+  async function redraft(key: string, clause: string, issue: { title: string; why?: string; law?: string; ask?: string; quote?: string }) {
+    if (!res) return;
+    setRw((m) => ({ ...m, [key]: { busy: true } }));
+    try {
+      const data = await post<Rewrite>("/api/rewrite", { type: res.type, clauses: res.clauses, clause, issue });
+      setRw((m) => ({ ...m, [key]: { data } }));
+    } catch (e) {
+      setRw((m) => ({ ...m, [key]: { err: (e as Error).message } }));
+    }
+  }
+
   function togglePick(i: number) {
     setPicked((s) => {
       const n = new Set(s);
@@ -255,7 +341,10 @@ export default function Home() {
     setLetterErr("");
     try {
       const points = (review?.points ?? []).filter((_, i) => picked.has(i)).map(({ clause, title, quote, ask, law }) => ({ clause, title, quote, ask, law }));
-      setLetter(await post("/api/letter", { ...ctx(res), points, stage: signed }));
+      const byClause = new Map<string, string>();
+      Object.values(rw).forEach((r) => r.data && byClause.set(r.data.clause, r.data.german));
+      const proposals = [...byClause].map(([clause, german]) => ({ clause, german }));
+      setLetter(await post("/api/letter", { ...ctx(res), points, proposals, stage: signed }));
     } catch (e) {
       setLetterErr((e as Error).message);
     } finally {
@@ -295,8 +384,8 @@ export default function Home() {
             Know what you’re signing. <em>Before</em> you sign.
           </h1>
           <p className="lede">
-            Klausel reads German contracts, finds clauses that are likely invalid under German law, explains them in plain
-            English, answers your questions and writes the letter asking for changes.
+            Klausel reads German contracts and finds clauses that are likely invalid under German law. It explains them in plain
+            English, redrafts each one in fair German wording you can propose, and writes the letter asking for changes.
           </p>
           <p className="label">Try it on an example</p>
           <div className="pills">
@@ -325,6 +414,7 @@ export default function Home() {
         </figure>
       </section>
 
+      <p className="sect"><b>§ 1</b> Add your contract</p>
       <div className="card" ref={formRef} id="check">
         <p className="label">What kind of contract?</p>
         <div className="seg" role="group" aria-label="Contract type">
@@ -457,6 +547,7 @@ export default function Home() {
 
       {res && (
         <section className="results" ref={resultsRef}>
+          <p className="sect"><b>§ 2</b> What we found</p>
           <div className="verdict">
             <div>
               <h2>
@@ -504,7 +595,8 @@ export default function Home() {
             {calErr && <div className="err">{calErr}</div>}
           </div>
 
-          <div className="card review">
+          <p className="sect" style={{ marginTop: 28 }}><b>§ 3</b> Everything worth raising</p>
+          <div className="card review" style={{ marginTop: 0 }}>
             <div className="reviewhead">
               <div>
                 <h3 className="sub" style={{ margin: 0 }}>Wider review</h3>
@@ -555,6 +647,18 @@ export default function Home() {
                             <b>Ask:</b> {p.ask}
                           </p>
                         )}
+                        {p.level !== "info" && !rw[`p${i}`]?.data && !rw[`p${i}`]?.busy && !rw[`p${i}`]?.err && (
+                          <button className="ghost small rwbtn" onClick={() => redraft(`p${i}`, p.clause, p)}>
+                            Suggest fair wording
+                          </button>
+                        )}
+                        {rw[`p${i}`] && (
+                          <Redline
+                            state={rw[`p${i}`]}
+                            onRetry={() => redraft(`p${i}`, p.clause, p)}
+                            onLang={(l) => setRw((m) => ({ ...m, [`p${i}`]: { ...m[`p${i}`], lang: l } }))}
+                          />
+                        )}
                       </div>
                     </li>
                   ))}
@@ -584,6 +688,7 @@ export default function Home() {
             )}
           </div>
 
+          <p className="sect" style={{ marginTop: 28 }}><b>§ 4</b> Clauses courts struck down, fair wording, questions and your letter</p>
           <div className="grid2">
             <div className="flags">
               {res.flags.length === 0 && (
@@ -593,14 +698,7 @@ export default function Home() {
                 </div>
               )}
               {res.flags.map((f, i) => (
-                <div
-                  key={i}
-                  className={`card flag ${f.info?.severity ?? "high"} ${focus === f.clause ? "sel" : ""}`}
-                  onClick={() => showClause(f.clause)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && showClause(f.clause)}
-                >
+                <div key={i} className={`card flag ${f.info?.severity ?? "high"} ${focus === f.clause ? "sel" : ""}`}>
                   <span className={`chip ${f.info?.severity ?? "high"}`}>
                     {f.info?.severity === "medium" ? "Check this" : "Likely invalid"}
                   </span>
@@ -617,6 +715,26 @@ export default function Home() {
                     </div>
                   ) : (
                     <p className="muted">{f.note}</p>
+                  )}
+                  <div className="row flagactions">
+                    {!rw[`f${i}`]?.data && !rw[`f${i}`]?.busy && (
+                      <button
+                        className="btn small"
+                        onClick={() => redraft(`f${i}`, f.clause, { title: f.info?.title ?? "Possible problem", why: f.info?.why, law: f.info?.law, ask: f.info?.ask, quote: f.quote })}
+                      >
+                        Suggest fair wording
+                      </button>
+                    )}
+                    <button className="ghost small" onClick={() => showClause(f.clause)}>
+                      Show in contract
+                    </button>
+                  </div>
+                  {rw[`f${i}`] && (
+                    <Redline
+                      state={rw[`f${i}`]}
+                      onRetry={() => redraft(`f${i}`, f.clause, { title: f.info?.title ?? "Possible problem", why: f.info?.why, law: f.info?.law, ask: f.info?.ask, quote: f.quote })}
+                      onLang={(l) => setRw((m) => ({ ...m, [`f${i}`]: { ...m[`f${i}`], lang: l } }))}
+                    />
                   )}
                 </div>
               ))}
@@ -698,6 +816,11 @@ export default function Home() {
                           Already signed
                         </button>
                       </div>
+                      {Object.values(rw).some((r) => r.data) && (
+                        <p className="muted" style={{ marginTop: 0 }}>
+                          The letter proposes the fair wording you generated for {new Set(Object.values(rw).filter((r) => r.data).map((r) => r.data!.clause)).size} clause(s), word for word.
+                        </p>
+                      )}
                       <button className="btn" onClick={writeLetter} disabled={writing}>
                         {writing ? "Writing…" : letter ? "Write again" : "Write the letter"}
                       </button>
