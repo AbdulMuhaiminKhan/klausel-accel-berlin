@@ -4,7 +4,13 @@ import { buildIcs, datedTerms, type DateTerm } from "@/lib/ics";
 // (N8N_WEBHOOK_URL), it builds the file; otherwise the same logic runs here.
 // Only labels and dates are sent, never the contract text.
 export async function POST(req: Request) {
-  const { contract, dates } = (await req.json()) as { contract: string; dates: DateTerm[] };
+  let body: { contract?: string; dates?: DateTerm[] };
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
+  }
+  const { contract, dates } = body;
   const clean = datedTerms((dates ?? []).slice(0, 10)).map((d) => ({ label: String(d.label).slice(0, 80), value: String(d.value).slice(0, 40) }));
   if (!clean.length) return Response.json({ error: "No calendar dates in this contract." }, { status: 400 });
   const name = String(contract ?? "Contract").slice(0, 80);

@@ -10,8 +10,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 6840,
-        "usd": 0.0024399
+        "ms": 10000,
+        "usd": 0.0033069
       },
       {
         "id": "A02",
@@ -22,8 +22,8 @@
         "traps": 2,
         "rightType": 2,
         "dropped": 0,
-        "ms": 5800,
-        "usd": 0.0018396000000000003
+        "ms": 7878,
+        "usd": 0.0027156000000000003
       },
       {
         "id": "A03",
@@ -34,8 +34,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 5701,
-        "usd": 0.0019596
+        "ms": 7859,
+        "usd": 0.0026898
       },
       {
         "id": "A04",
@@ -46,8 +46,8 @@
         "traps": 2,
         "rightType": 4,
         "dropped": 0,
-        "ms": 8444,
-        "usd": 0.0023889000000000002
+        "ms": 4794,
+        "usd": 0.0022974000000000002
       },
       {
         "id": "A05",
@@ -58,8 +58,8 @@
         "traps": 3,
         "rightType": 2,
         "dropped": 0,
-        "ms": 6059,
-        "usd": 0.0015417
+        "ms": 3668,
+        "usd": 0.0018147
       },
       {
         "id": "A06",
@@ -70,8 +70,8 @@
         "traps": 2,
         "rightType": 3,
         "dropped": 0,
-        "ms": 6678,
-        "usd": 0.0017516999999999997
+        "ms": 4667,
+        "usd": 0.0019905
       },
       {
         "id": "A07",
@@ -82,8 +82,8 @@
         "traps": 3,
         "rightType": 4,
         "dropped": 0,
-        "ms": 5560,
-        "usd": 0.0026813999999999996
+        "ms": 9833,
+        "usd": 0.003381
       },
       {
         "id": "A08",
@@ -94,8 +94,8 @@
         "traps": 2,
         "rightType": 2,
         "dropped": 0,
-        "ms": 4021,
-        "usd": 0.0015246
+        "ms": 4921,
+        "usd": 0.0016671
       },
       {
         "id": "A09",
@@ -106,8 +106,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 4425,
-        "usd": 0.0015891
+        "ms": 6044,
+        "usd": 0.0026676000000000004
       },
       {
         "id": "A10",
@@ -118,8 +118,8 @@
         "traps": 2,
         "rightType": 4,
         "dropped": 0,
-        "ms": 6313,
-        "usd": 0.0022404
+        "ms": 6874,
+        "usd": 0.0025179
       },
       {
         "id": "A11",
@@ -130,8 +130,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 5049,
-        "usd": 0.0018797999999999998
+        "ms": 4577,
+        "usd": 0.0019017
       },
       {
         "id": "A12",
@@ -142,8 +142,8 @@
         "traps": 2,
         "rightType": 4,
         "dropped": 0,
-        "ms": 7446,
-        "usd": 0.0025854
+        "ms": 6812,
+        "usd": 0.002619
       },
       {
         "id": "A13",
@@ -154,8 +154,8 @@
         "traps": 3,
         "rightType": 2,
         "dropped": 0,
-        "ms": 4290,
-        "usd": 0.0015384
+        "ms": 3271,
+        "usd": 0.0014757000000000001
       },
       {
         "id": "A14",
@@ -166,8 +166,8 @@
         "traps": 2,
         "rightType": 3,
         "dropped": 0,
-        "ms": 4680,
-        "usd": 0.0020316
+        "ms": 4999,
+        "usd": 0.0021741
       },
       {
         "id": "A15",
@@ -178,8 +178,8 @@
         "traps": 3,
         "rightType": 4,
         "dropped": 0,
-        "ms": 6262,
-        "usd": 0.0024722999999999998
+        "ms": 6593,
+        "usd": 0.0030045
       },
       {
         "id": "R01",
@@ -190,8 +190,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 7565,
-        "usd": 0.0020123999999999997
+        "ms": 5186,
+        "usd": 0.0020892
       },
       {
         "id": "R02",
@@ -202,8 +202,8 @@
         "traps": 2,
         "rightType": 4,
         "dropped": 0,
-        "ms": 8157,
-        "usd": 0.0021462
+        "ms": 7556,
+        "usd": 0.0029574
       },
       {
         "id": "R03",
@@ -214,8 +214,8 @@
         "traps": 2,
         "rightType": 2,
         "dropped": 0,
-        "ms": 5266,
-        "usd": 0.0014313
+        "ms": 3692,
+        "usd": 0.0019653
       },
       {
         "id": "R04",
@@ -226,8 +226,8 @@
         "traps": 3,
         "rightType": 4,
         "dropped": 0,
-        "ms": 7336,
-        "usd": 0.0023058
+        "ms": 6206,
+        "usd": 0.0025212
       },
       {
         "id": "R05",
@@ -238,8 +238,8 @@
         "traps": 2,
         "rightType": 2,
         "dropped": 0,
-        "ms": 6865,
-        "usd": 0.0020475
+        "ms": 5323,
+        "usd": 0.0020315999999999997
       },
       {
         "id": "R06",
@@ -250,8 +250,8 @@
         "traps": 2,
         "rightType": 3,
         "dropped": 0,
-        "ms": 6793,
-        "usd": 0.0018308999999999999
+        "ms": 7108,
+        "usd": 0.0027438000000000002
       },
       {
         "id": "R07",
@@ -262,8 +262,8 @@
         "traps": 3,
         "rightType": 4,
         "dropped": 0,
-        "ms": 7242,
-        "usd": 0.0021858
+        "ms": 7680,
+        "usd": 0.0032904
       },
       {
         "id": "R08",
@@ -274,8 +274,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 6038,
-        "usd": 0.0017421000000000003
+        "ms": 3886,
+        "usd": 0.0019548
       },
       {
         "id": "R09",
@@ -286,8 +286,8 @@
         "traps": 2,
         "rightType": 4,
         "dropped": 0,
-        "ms": 10001,
-        "usd": 0.0035813999999999993
+        "ms": 17347,
+        "usd": 0.006036
       },
       {
         "id": "R10",
@@ -298,8 +298,8 @@
         "traps": 2,
         "rightType": 2,
         "dropped": 0,
-        "ms": 3914,
-        "usd": 0.0015303
+        "ms": 3706,
+        "usd": 0.0016152
       },
       {
         "id": "R11",
@@ -310,8 +310,8 @@
         "traps": 3,
         "rightType": 3,
         "dropped": 0,
-        "ms": 4898,
-        "usd": 0.0022395
+        "ms": 28657,
+        "usd": 0.0091356
       },
       {
         "id": "R12",
@@ -322,8 +322,8 @@
         "traps": 3,
         "rightType": 2,
         "dropped": 0,
-        "ms": 4309,
-        "usd": 0.0016788000000000003
+        "ms": 3278,
+        "usd": 0.0017376
       },
       {
         "id": "R13",
@@ -334,8 +334,8 @@
         "traps": 2,
         "rightType": 3,
         "dropped": 0,
-        "ms": 6737,
-        "usd": 0.0027903
+        "ms": 9331,
+        "usd": 0.0033729000000000003
       },
       {
         "id": "R14",
@@ -346,8 +346,8 @@
         "traps": 3,
         "rightType": 4,
         "dropped": 0,
-        "ms": 8641,
-        "usd": 0.0030854999999999997
+        "ms": 4820,
+        "usd": 0.0025143
       },
       {
         "id": "R15",
@@ -358,8 +358,8 @@
         "traps": 3,
         "rightType": 2,
         "dropped": 0,
-        "ms": 5196,
-        "usd": 0.0016901999999999998
+        "ms": 4186,
+        "usd": 0.0017435999999999999
       }
     ],
     "deepseek": [
@@ -2597,44 +2597,45 @@
   },
   "configs": {
     "nemotron": {
-      "label": "Klausel pipeline \u00b7 Nemotron (open)",
+      "label": "Klausel pipeline · Nemotron (open)",
       "model": "nvidia/Nemotron-3.5-Super-VL",
-      "mode": "catalog"
+      "mode": "catalog",
+      "photo": false
     },
     "deepseek": {
-      "label": "Klausel pipeline \u00b7 DeepSeek (open)",
+      "label": "Klausel pipeline · DeepSeek (open)",
       "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
       "mode": "catalog"
     },
     "claude-direct": {
-      "label": "Baseline \u00b7 Claude asked directly",
+      "label": "Baseline · Claude asked directly",
       "model": "claude-opus-5-5",
       "mode": "generic"
     },
     "claude": {
-      "label": "Klausel pipeline \u00b7 Claude (closed)",
+      "label": "Klausel pipeline · Claude (closed)",
       "model": "claude-opus-5-5",
       "mode": "catalog"
     },
     "nemotron-photo": {
-      "label": "From photos \u00b7 Nemotron 3.5 Super VL reads and checks",
+      "label": "From photos · Nemotron 3.5 Super VL reads and checks",
       "model": "nvidia/Nemotron-3.5-Super-VL (reads) + nvidia/Nemotron-3.5-Super-VL",
       "mode": "catalog",
       "photo": true
     },
     "claude-photo": {
-      "label": "From photos \u00b7 Claude reads and checks",
+      "label": "From photos · Claude reads and checks",
       "model": "claude-opus-5-5 (reads) + claude-opus-5-5",
       "mode": "catalog",
       "photo": true
     },
     "nemotron-direct": {
-      "label": "Baseline \u00b7 Nemotron asked directly",
+      "label": "Baseline · Nemotron asked directly",
       "model": "nvidia/Nemotron-3.5-Super-VL",
       "mode": "generic",
       "photo": false
     }
   },
-  "ranAt": "2026-12-02T10:59:53.626Z",
+  "ranAt": "2026-12-02T12:47:42.317Z",
   "priceNote": "Costs use list prices read 2 Dec 2026: Nemotron 3.5 Super VL $0.30/$0.90, DeepSeek V4.1 Flash $0.30/$1.20, Claude Opus 5.5 $4/$20 per 1M input/output tokens. Token Factory runs were first priced at placeholder rates and rescaled exactly (both rates changed by the same factor)."
 }

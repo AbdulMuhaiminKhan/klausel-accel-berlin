@@ -41,7 +41,7 @@ export default function Ask() {
     <main className="narrow">
       <h1 className="page">Ask about German contracts</h1>
       <p className="lede">
-        Questions about renting, your job contract or a subscription in Germany. Answers lean on the same 24 sourced rules
+        Questions about renting, your job contract or a subscription in Germany. Answers lean on the same 45 sourced rules
         the checker uses, and say when something depends on your case.
       </p>
       <div className="card">
