@@ -30,7 +30,7 @@ export const MODELS = {
   },
   alt: {
     provider: "tokenfactory",
-    model: process.env.TF_ALT_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash",
+    model: process.env.TF_ALT_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     priceIn: num(process.env.TF_ALT_PRICE_IN, 0.1),
     priceOut: num(process.env.TF_ALT_PRICE_OUT, 0.4),
   },
