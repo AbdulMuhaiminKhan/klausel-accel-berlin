@@ -6,7 +6,8 @@ import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, p
 
 export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackModel());
 
-type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[] };
+type Point = { clause: string; title: string; quote: string; ask: string; law?: string };
+type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[]; points?: Point[] };
 
 function context({ type, clauses, flags }: Ctx) {
   const flagged = flags
@@ -61,6 +62,9 @@ Use only the clauses and legal sources given. Do not threaten. Use placeholders 
 Answer with JSON only: {"subject":"...","german":"the full letter in German","english":"a faithful English translation"}`;
 
 export async function letter(ctx: Ctx, stage: "before" | "after") {
+  const picked = (ctx.points ?? [])
+    .map((p) => `- [${p.clause}] ${p.title}${p.law ? ` (${p.law})` : ""}: "${p.quote}". Request: ${p.ask}`)
+    .join("\n");
   const m = helperModel();
   const { out, res } = await completeJson<{ subject: string; german: string; english: string }>(
     m,
@@ -68,7 +72,11 @@ export async function letter(ctx: Ctx, stage: "before" | "after") {
     [
       {
         type: "text",
-        text: `${context(ctx)}\n\nThe user has ${stage === "before" ? "NOT signed yet and asks for changes before signing" : "already signed and points out that these clauses are invalid"}. Address every red flag above, quote the clause briefly, name the legal source, and say what should replace it.`,
+        text: `${context(ctx)}\n\nThe user has ${stage === "before" ? "NOT signed yet and asks for changes before signing" : "already signed and points out that these clauses are invalid"}. Address every red flag above, quote the clause briefly, name the legal source, and say what should replace it.${
+          picked
+            ? `\n\nAlso raise these points the user picked from the wider review, one numbered paragraph each, as questions or requests for written clarification (not as accusations), citing the section number from the clause:\n${picked}`
+            : ""
+        }`,
       },
     ],
     3000,
