@@ -25,4 +25,4 @@ cp .env.example .env.local   # add keys
 npm run dev
 ```
 
-Orientation only, not legal advice.
+Built by Abdul Muhaimin Khan. Orientation only, not legal advice.
