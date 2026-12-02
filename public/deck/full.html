@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klausel: pitch deck</title>
+<style>
+/* Colour tokens, copied from klausel/app/globals.css (light theme). Swap here only. */
+:root {
+  --bg: #f3efe6; --surface: #fffdf8; --sunk: #ebe6da; --ink: #1b1a16; --muted: #5a574d; --line: #ddd5c4;
+  --accent: #1f3c9e; --accent-soft: #e4e9f7; --accent-ink: #ffffff;
+  --high: #a8261b; --high-bg: #fbe9e6; --med: #8a5300; --med-bg: #fdf1d9; --ok: #1a6a3c; --ok-bg: #e3f1e7;
+  --mark: #ffe07a;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body { font: 26px/1.45 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+#viewport { position: fixed; inset: 0; overflow: hidden; }
+#deck { width: 1600px; height: 900px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transform-origin: center center; }
+.slide { position: absolute; inset: 0; padding: 88px 112px 96px; background: var(--bg); display: none; flex-direction: column; }
+.slide.on { display: flex; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide.on { animation: arrive .35s cubic-bezier(.16, 1, .3, 1) both; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* Type */
+.kicker { font: 600 22px/1 var(--sans); letter-spacing: .04em; text-transform: none; font-variant-caps: all-small-caps; color: var(--accent); margin: 0 0 28px; }
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: 104px; line-height: 1.02; }
+h2 { font-size: 64px; line-height: 1.08; max-width: 1300px; }
+h2 em, h1 em { font-style: italic; color: var(--accent); }
+.lede { font-size: 30px; color: var(--muted); margin: 28px 0 0; max-width: 1150px; }
+.pts { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 22px; max-width: 1200px; }
+.pts li { padding-left: 34px; position: relative; }
+.pts li::before { content: ""; position: absolute; left: 0; top: .6em; width: 14px; height: 3px; background: var(--accent); }
+.pts b { font-weight: 650; }
+.src { font-size: 18px; color: var(--muted); }
+.src.mt { margin-top: 22px; }
+.lede.sm { font-size: 25px; margin-top: 18px; }
+.cite { white-space: nowrap; }
+.caption { font: 17px/1.4 var(--sans); color: var(--muted); margin: 16px 0 0 !important; }
+.pts.flush { margin-top: 0; }
+.grow { flex: 1; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; margin-top: 44px; }
+
+/* Paper sheet, as in the app */
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 28px 36px; box-shadow: 0 2px 4px rgba(21,25,42,.05), 0 18px 40px -12px rgba(21,25,42,.18); font: 21px/1.5 var(--serif); }
+.sheet .para { font-weight: 600; margin: 0 0 6px; }
+.sheet p { margin: 0 0 18px; }
+.sheet p:last-child { margin-bottom: 0; }
+.sheet .para + p { margin-bottom: 8px; }
+.sheet .note + .para { margin-top: 22px; }
+mark { background: var(--mark); color: inherit; padding: 0 3px; border-radius: 3px; }
+.note { margin-top: 6px; border: 1px solid color-mix(in srgb, var(--high) 35%, var(--line)); background: var(--high-bg); border-radius: 10px; padding: 10px 14px; font: 19px/1.4 var(--sans); }
+.note b { color: var(--high); }
+
+/* Title */
+.title { justify-content: center; }
+.title h1 { font-size: 150px; }
+.title .lede { font-size: 40px; color: var(--ink); max-width: 1100px; margin-top: 36px; font-family: var(--serif); line-height: 1.25; }
+.title .by { margin-top: 56px; font-size: 24px; color: var(--muted); }
+
+/* Product steps */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: auto; margin-bottom: auto; border-top: 2px solid var(--ink); }
+.steps div { padding: 28px 28px 0 0; }
+.steps .n { font: 500 56px/1 var(--serif); color: var(--accent); }
+.steps h3 { font: 600 28px/1.25 var(--sans); margin: 18px 0 10px; min-height: 2.5em; }
+.steps p { margin: 0; color: var(--muted); font-size: 22px; }
+
+/* Redline */
+.redline { margin-top: 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 40px 48px; }
+.redline .meta { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; font-size: 20px; color: var(--muted); margin-bottom: 22px; }
+.chip { display: inline-flex; font: 600 18px/1 var(--sans); padding: 7px 12px; border-radius: 999px; background: var(--high-bg); color: var(--high); }
+.diff { font: 38px/1.55 var(--serif); margin: 0; }
+.diff del { color: var(--high); background: var(--high-bg); text-decoration: line-through; text-decoration-thickness: 2.5px; border-radius: 4px; padding: 0 3px; }
+.diff ins { color: var(--ok); background: var(--ok-bg); text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 6px; border-radius: 4px; padding: 0 3px; }
+.gloss { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--line); font-size: 26px; color: var(--muted); }
+.gloss b { color: var(--ink); font-weight: 600; }
+.legend { display: flex; gap: 32px; margin-top: 26px; font-size: 20px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -3px; margin-right: 10px; }
+.legend .d::before { background: var(--high-bg); border: 2px solid var(--high); }
+.legend .i::before { background: var(--ok-bg); border: 2px solid var(--ok); }
+.legend { flex-wrap: wrap; }
+.legend .srcnote { flex-basis: 100%; font-size: 18px; margin-top: -10px; }
+.legend .srcnote::before { display: none; }
+.redline .meta span:nth-child(n+3)::before { content: "\00B7"; margin-right: 18px; color: var(--muted); }
+
+/* Demo cue */
+.demo { justify-content: center; }
+.url { font: 500 110px/1 var(--serif); letter-spacing: -.02em; color: var(--accent); margin: 40px 0 0; }
+a.url { display: block; width: max-content; text-decoration: none; }
+a.url:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 4px; }
+.url.end { font-size: 72px; margin: 0; }
+.demo ol { margin: 56px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; counter-reset: s; }
+.demo li { counter-increment: s; border-top: 2px solid var(--line); padding-top: 18px; font-size: 24px; }
+.demo li::before { content: counter(s); display: block; font: 600 20px/1 var(--sans); color: var(--muted); margin-bottom: 12px; }
+.demo li.hi { border-top-color: var(--accent); }
+.demo li.hi::before { color: var(--accent); }
+
+/* Bar charts */
+.chart { margin-top: 26px; display: grid; gap: 10px; }
+.bar { display: grid; grid-template-columns: 430px 1fr 110px; align-items: center; gap: 24px; }
+.bar .lab { font-size: 23px; line-height: 1.25; }
+.bar .lab small { display: block; font-size: 18px; color: var(--muted); }
+.track { height: 44px; background: var(--sunk); box-shadow: inset 0 0 0 1px #d8d1c1; border-radius: 4px; position: relative; }
+.fill { position: absolute; inset: 0 auto 0 0; background: var(--muted); border-radius: 4px; }
+.fill.k { background: var(--accent); }
+.bar .val { font: 600 34px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.bar.k .lab { font-weight: 650; }
+.bar.k .val { color: var(--accent); }
+.axis { display: grid; grid-template-columns: 430px 1fr 110px; gap: 24px; font-size: 17px; color: var(--muted); }
+.axis div:nth-child(2) { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 6px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.facts div { font-size: 20px; line-height: 1.4; color: var(--muted); }
+.facts b { display: block; font: 600 34px/1.15 var(--sans); color: var(--ink); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+
+/* Real-world comparison */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 72px; margin-top: 32px; }
+.metric h3 { font: 600 22px/1.3 var(--sans); margin: 0 0 14px; color: var(--muted); }
+.metric .row { display: grid; grid-template-columns: 220px 1fr 120px; align-items: center; gap: 16px; margin-bottom: 10px; font-size: 21px; }
+.metric .row .track { height: 30px; }
+.metric .row .v { white-space: nowrap; font: 600 26px/1 var(--sans); font-variant-numeric: tabular-nums; text-align: right; }
+.metric .row.k { font-weight: 650; }
+.metric .row.k .v { color: var(--accent); }
+.metric .row.miss .v { color: var(--high); }
+.metric .sub { font-size: 17px; color: var(--muted); white-space: nowrap; font-weight: 400; }
+.gap { margin-top: 30px; border-left: 4px solid var(--med); background: var(--med-bg); padding: 14px 22px; font-size: 21px; line-height: 1.4; border-radius: 0 10px 10px 0; }
+.gap b { color: var(--med); }
+
+/* Pipeline */
+.pipe { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 56px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.pipe div { padding: 24px 20px 26px; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+.pipe div:last-child { border-right: 0; }
+.pipe .n { font: 600 18px/1 var(--sans); color: var(--muted); }
+.pipe h3 { font: 600 25px/1.2 var(--sans); margin: 12px 0 8px; }
+.pipe p { margin: 0 0 14px; font-size: 19px; color: var(--muted); line-height: 1.35; }
+.pipe .m { display: inline-block; margin-top: auto; font: 600 16px/1 var(--sans); padding: 6px 10px; border-radius: 6px; background: var(--sunk); color: var(--muted); }
+.pipe .m.nv { background: var(--accent-soft); color: var(--accent); }
+.roles { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 48px; margin-top: 48px; }
+.roles h3 { font: 600 26px/1.25 var(--sans); margin: 0 0 8px; }
+.roles p { margin: 0; font-size: 21px; color: var(--muted); }
+.roles .k h3 { color: var(--accent); }
+
+/* Tables */
+table { border-collapse: collapse; width: 100%; font-size: 21px; font-variant-numeric: tabular-nums; margin-top: 36px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+th { font-size: 17px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+td.n, th.n { text-align: right; }
+td:nth-child(2) { white-space: nowrap; }
+tr.k td { font-weight: 650; color: var(--accent); }
+.qa { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 64px; margin-top: 44px; }
+.qa h3 { font: 600 24px/1.3 var(--sans); margin: 0 0 6px; }
+.qa p { margin: 0; font-size: 21px; color: var(--muted); }
+.slide.poster { flex-direction: row; align-items: center; gap: 72px; padding-top: 48px; padding-bottom: 48px; }
+.slide.poster .poster-text { flex: 1; }
+.slide.poster .poster-cap { font-size: 26px; line-height: 1.4; color: var(--muted); margin-top: 32px; max-width: 30ch; }
+.slide.poster img { height: 804px; width: auto; border: 1px solid var(--line); box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+.slide.list .pts { font-size: 32px; gap: 34px; margin-top: 64px; }
+.slide.list .pts.dense { font-size: 28px; gap: 22px; margin-top: 44px; }
+.slide.list .qa { gap: 26px 64px; margin-top: 36px; }
+.slide.list .qa h3 { font-size: 26px; }
+.slide.list .qa p { font-size: 22px; }
+
+/* Chrome */
+#count { position: fixed; right: 18px; bottom: 14px; font: 500 15px/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; z-index: 5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+aside.notes { display: none; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 42vh; overflow: auto; background: var(--ink); color: var(--bg); font: 18px/1.5 var(--sans); padding: 18px 28px 40px; z-index: 10; display: none; }
+#notes.on { display: block; }
+#notes p { margin: 0 0 10px; max-width: 1100px; }
+#notes .t { font-weight: 700; color: var(--mark); margin-bottom: 8px; }
+
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: var(--bg); }
+  #viewport { position: static; display: block; }
+  #deck { transform: none !important; position: static; width: 1600px; height: auto; }
+  .slide, .slide.on { display: flex !important; position: relative; width: 1600px; height: 900px; break-after: page; page-break-after: always; animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  #count, #notes, #live { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media screen and (max-width: 700px) and (orientation: portrait) {
+  body { overflow: auto; }
+  #viewport { position: static; overflow: visible; }
+  #deck { position: static; transform: none !important; width: auto; height: auto; }
+  .slide, .slide.on { display: flex !important; position: relative; height: auto; padding: 32px 20px; animation: none !important; border-bottom: 1px solid var(--line); }
+  h1, .title h1 { font-size: 64px; } h2 { font-size: 34px; } .lede, .title .lede { font-size: 20px; }
+  .cols, .pair, .roles, .qa, .facts, .steps, .pipe, .demo ol { grid-template-columns: 1fr; }
+  .bar, .axis { grid-template-columns: 1fr; } .url { font-size: 44px; } .url.end { font-size: 36px; }
+  .diff { font-size: 22px; } .slide.list .pts { font-size: 20px; } .legend { flex-wrap: wrap; }
+  table { font-size: 14px; } #count { display: none; }
+  .slide.poster { flex-direction: column; align-items: stretch; gap: 24px; } .slide.poster img { height: auto; width: 100%; } .slide.poster .poster-cap { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<div id="viewport">
+<main id="deck">
+
+<!-- 1 -->
+<section class="slide title" aria-label="Slide 1">
+  <p class="kicker">Accel AI Innovate Berlin</p>
+  <h1>Klausel<em>.</em></h1>
+  <p class="lede">Finds the clauses in a German contract that are likely void, before you sign, and suggests fair wording.</p>
+  <p class="by">Runs on NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory &middot; klausel.vercel.app</p>
+  <aside class="notes">
+    <p class="t">Before you start</p>
+    <p>If you have a true story about a contract you signed, use it in the opening instead of the example.</p>
+    <p>Do not press N while the screen is mirrored: the notes cover the slide for everyone. Press P to open the notes in a separate window and drag it to your own screen.</p>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" aria-label="Slide 2">
+  <p class="kicker">The problem</p>
+  <h2>She has until Friday to sign a lease that is partly void.</h2>
+  <div class="cols">
+    <div class="sheet" aria-label="Excerpt of a German lease">
+      <p class="para">&sect; 5 Mietsicherheit</p>
+      <p lang="de">Der Mieter leistet eine Mietsicherheit (Kaution) in H&ouml;he von <mark>vier Nettokaltmieten</mark>.</p>
+      <div class="note"><b>Void.</b> Three months' net cold rent at most. <span class="cite">&sect; 551 Abs. 1 BGB</span></div>
+      <p class="para">&sect; 14 R&uuml;ckgabe</p>
+      <p lang="de">Bei Auszug hat der Mieter die Wohnung <mark>unabh&auml;ngig vom Zeitpunkt der letzten Sch&ouml;nheitsreparaturen vollst&auml;ndig renoviert und frisch gestrichen</mark> zur&uuml;ckzugeben.</p>
+      <div class="note"><b>Void.</b> Repaint whatever the condition. <span class="cite">&sect; 307 BGB; BGH VIII ZR 308/02</span></div>
+      <p class="caption">Example lease built from the Klausel test set.</p>
+    </div>
+    <ul class="pts flush">
+      <li>A student new to Berlin. She can't read half of the lease.</li>
+      <li>Around <b>75%</b> of rental contracts have an invalid repair clause, the Mieterbund director estimates. <span class="src">test.de</span></li>
+      <li>Tenant-association legal cover starts only after <b>3 months</b>. A lawyer costs money.</li>
+      <li>So people sign, and they pay.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p class="t">0:00 to 0:35 &middot; The problem</p>
+    <p>A student lands in Berlin. She finds a flat, and the landlord hands her a lease in German. It asks for a deposit of four months' rent. It says she must repaint the whole flat when she leaves. She can't read half of it, and the landlord wants an answer by Friday.</p>
+    <p>Both of those clauses are void under German law. She will not find that out unless she pays a lawyer, or waits three months for a tenant association to cover her. The Mieterbund director says around 75 percent of rental contracts have at least one invalid repair clause. People sign, and they pay.</p>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" aria-label="Slide 3">
+  <p class="kicker">The product</p>
+  <h2>Photo in, fair wording out.</h2>
+  <p class="lede">For leases, job contracts and subscriptions. Every AI step runs on one open model, Nemotron 3.5 Super VL, on Nebius Token Factory.</p>
+  <div class="steps">
+    <div><div class="n">1</div><h3>Photograph the page</h3><p>No separate OCR. The same model reads it and checks it.</p></div>
+    <div><div class="n">2</div><h3>See the likely void clauses</h3><p>Quoted word for word, with the law and what to ask for. Tested on leases and job contracts.</p></div>
+    <div><div class="n">3</div><h3>Get the fair wording</h3><p>A German redline with an English line under it.</p></div>
+    <div><div class="n">4</div><h3>Send one letter</h3><p>Tick the points. German letter, English beside it.</p></div>
+  </div>
+  <aside class="notes">
+    <p class="t">0:35 to 0:50 &middot; What Klausel does</p>
+    <p>Klausel reads a photo of the contract and finds the clauses that are likely invalid. It quotes each one word for word, names the law, and says what to ask for instead.</p>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" aria-label="Slide 4">
+  <p class="kicker">New: fair rewrite</p>
+  <h2>She knows what is wrong. Now she knows <em>what to write instead.</em></h2>
+  <div class="redline">
+    <div class="meta"><span class="chip">High</span><span>Must renovate when moving out, whatever the condition</span><span class="cite">&sect; 307 BGB; BGH VIII ZR 308/02</span></div>
+    <p class="diff" lang="de">Bei Auszug hat der Mieter die Wohnung <del>unabh&auml;ngig vom Zeitpunkt der letzten Sch&ouml;nheitsreparaturen vollst&auml;ndig renoviert und frisch gestrichen</del> <ins>besenrein und mit allen Schl&uuml;sseln</ins> zur&uuml;ckzugeben.</p>
+    <p class="gloss"><b>In English:</b> When moving out, the tenant returns the flat broom-clean, with all keys.</p>
+  </div>
+  <div class="legend"><span class="d">Struck from the original</span><span class="i">Suggested fair wording</span><span class="srcnote">Example built from the Klausel test set and the catalog&rsquo;s ask (&ldquo;return the flat broom-clean&rdquo;). The live version is in the demo.</span></div>
+  <aside class="notes">
+    <p class="t">0:50 to 1:00 &middot; What Klausel does (cont.)</p>
+    <p>Then it does the part people are missing: it writes the fair wording for you.</p>
+    <p>Every AI step runs on one model, Nemotron 3.5 Super VL, on Nebius Token Factory. Let me show you.</p>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="slide demo" aria-label="Slide 5">
+  <p class="kicker">Live demo</p>
+  <h2>One phone photo. Three flags. One letter.</h2>
+  <a class="url" href="https://klausel.vercel.app" target="_blank" rel="noopener">klausel.vercel.app</a>
+  <ol>
+    <li>Photo of the lease page, results in about 20 seconds</li>
+    <li>Four-month deposit, quoted exactly. &sect; 551 BGB</li>
+    <li class="hi">&ldquo;Suggest a fair version&rdquo; on the repaint clause</li>
+    <li>Tick the points, one click, German letter</li>
+  </ol>
+  <aside class="notes">
+    <p class="t">1:00 to 3:00 &middot; LIVE DEMO</p>
+    <p>[Open the live URL. Have the printed lease and a phone ready.]</p>
+    <p>1. [Photograph the lease page, upload.] "This is a phone photo. No separate OCR. The same model reads it and checks it."</p>
+    <p>2. [Results appear, about 20 seconds.] "Three clauses to push back on. Here is the four-month deposit, quoted exactly. Section 551 of the civil code. Ask for three months, paid in instalments."</p>
+    <p>3. [Point at the footer line.] "Checked by Nemotron 3.5 Super VL."</p>
+    <p>4. [Click "Suggest a fair version" on the repainting clause. Pause and let the redline appear.] "This is the new part. The bad wording is struck through in red. The fair German wording is in green, with a plain English line under it. She knows the problem, but she has never known what to write instead. Now she does."</p>
+    <p>5. [Tick the three points, click the letter button.] "One click, and a polite German letter to the landlord, with the English beside it."</p>
+    <p>6. [Skip the chat. Its 10 seconds go to slide 8, Token Factory.]</p>
+    <p>If it breaks: "The network is slow, so here is the recording." Play the recording. Then "Try a sample" or localhost. Then slide 4 and /eval.</p>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" aria-label="Slide 6">
+  <p class="kicker">Benchmark vs baseline</p>
+  <h2>Same model: 0.38 asked directly, 1.00 inside Klausel.</h2>
+  <p class="lede sm">F1 on 30 synthetic contracts written against our rules, so treat it as a ceiling: 91 invalid clauses and 76 legal clauses that look suspicious.</p>
+  <div class="chart" role="img" aria-label="F1 scores: Nemotron asked directly 0.38; Claude Opus 5.5 asked directly 0.96; Klausel on Nemotron from photos 0.99; Klausel on Nemotron, text 1.00">
+    <div class="bar"><div class="lab">Nemotron asked directly<small>same model, no pipeline</small></div><div class="track"><div class="fill" style="width:38%"></div></div><div class="val">0.38</div></div>
+    <div class="bar"><div class="lab">Claude Opus 5.5 asked directly<small>closed-model baseline</small></div><div class="track"><div class="fill" style="width:96%"></div></div><div class="val">0.96</div></div>
+    <div class="bar k"><div class="lab">Klausel on Nemotron<small>from phone photos</small></div><div class="track"><div class="fill k" style="width:99%"></div></div><div class="val">0.99</div></div>
+    <div class="bar k"><div class="lab">Klausel on Nemotron<small>from text</small></div><div class="track"><div class="fill k" style="width:100%"></div></div><div class="val">1.00</div></div>
+    <div class="axis"><div></div><div><span>0</span><span>0.5</span><span>1.0</span></div><div></div></div>
+  </div>
+  <div class="facts">
+    <div><b>0% vs 5.3%</b>legal clauses wrongly flagged, Klausel vs Claude asked directly</div>
+    <div><b>$0.0027 vs $0.028</b>mean cost per contract, about 10 times less</div>
+    <div><b>Pipeline, not model</b>Claude inside Klausel also scores 1.00, at $0.019 a contract. Asked directly, Nemotron found 22 of 91 invalid clauses.</div>
+  </div>
+  <aside class="notes">
+    <p class="t">3:00 to 3:40 &middot; The numbers</p>
+    <p>[Open /eval.]</p>
+    <p>We tested this. 30 contracts, with 91 invalid clauses and 76 legal clauses that look suspicious but are fine.</p>
+    <p>Ask Nemotron directly, like a chatbot, and it scores 0.38. Put the same model inside Klausel and it scores 1.00 on text, 0.99 from phone photos. It flags none of the legal clauses. Claude asked directly scores 0.96 and flags 5.3 percent of the legal ones. It costs 10 times more: 2.8 cents a contract, against 0.27 cents for ours.</p>
+    <p>If asked: the gain comes from the pipeline. Claude inside Klausel also scores 1.00, at 1.9 cents a contract. Asked directly, Nemotron found only 22 of 91 invalid clauses.</p>
+  </aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" aria-label="Slide 7">
+  <p class="kicker">Real-world test</p>
+  <h2>On real documents, Klausel catches less and cries wolf less.</h2>
+  <p class="lede sm">5 published templates and 25 scored clauses quoted in BGH and BAG rulings. One run each. Each of Klausel&rsquo;s 13 catches named the rule the court decided on.</p>
+  <div class="pair">
+    <div class="metric" role="img" aria-label="Invalid clauses caught: Klausel 13 of 17, Claude asked directly 14 of 17">
+      <h3>Court-invalid clauses caught (higher is better)</h3>
+      <div class="row k"><span>Klausel on Nemotron</span><div class="track"><div class="fill k" style="width:76.5%"></div></div><span class="v">13 of 17</span></div>
+      <div class="row"><span>Claude asked directly</span><div class="track"><div class="fill" style="width:82.4%"></div></div><span class="v">14 of 17</span></div>
+    </div>
+    <div class="metric" role="img" aria-label="Court-valid clauses wrongly flagged: Klausel 2 of 8, Claude asked directly 5 of 8">
+      <h3>Court-valid clauses wrongly flagged (lower is better)</h3>
+      <div class="row k"><span>Klausel on Nemotron</span><div class="track"><div class="fill k" style="width:25%"></div></div><span class="v">2 of 8</span></div>
+      <div class="row"><span>Claude asked directly</span><div class="track"><div class="fill" style="width:62.5%"></div></div><span class="v">5 of 8</span></div>
+    </div>
+    <div class="metric">
+      <h3>Flags on the 5 real templates</h3>
+      <div class="row k"><span>Klausel on Nemotron</span><span class="sub">1 correct &middot; 0 false alarms &middot; 4 open</span><span class="v">5</span></div>
+      <div class="row"><span>Claude asked directly</span><span class="sub">11 correct &middot; 3 false alarms &middot; 14 open</span><span class="v">28</span></div>
+    </div>
+    <div class="metric">
+      <h3>Cost of the whole test</h3>
+      <div class="row k"><span>Klausel on Nemotron</span><span></span><span class="v">$0.27</span></div>
+      <div class="row"><span>Claude asked directly</span><span></span><span class="v">$4.31</span></div>
+    </div>
+  </div>
+  <div class="gap"><b>Known gap:</b> it misses issues outside its 45 rules. Of the 11 template flags we judged correct for Claude, it found 1 (the double written-form clause); its 4 open flags are in a lease written as commercial. Small test: 5 templates, 25 clauses, one run each. Court clauses sit inside otherwise lawful templates, which is easier than a real contract. 14 of Claude&rsquo;s 28 template flags are open legal questions, judged by us.</div>
+  <aside class="notes">
+    <p class="t">3:40 to 4:00 &middot; Real documents</p>
+    <p>Those contracts are ours, so the scores are a ceiling. So we also tested real templates and clauses from German court rulings. Claude asked directly caught 14 of 17 bad clauses, and cried wolf on 5 of 8 good ones. Klausel caught 13 of 17 and cried wolf on 2 of 8. On five real templates it raised 5 flags, none of them a false alarm, so it still misses things outside its 45 rules. The cost for that test was 27 cents against 4 dollars 31.</p>
+  </aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" aria-label="Slide 8">
+  <p class="kicker">Built on Nebius Token Factory</p>
+  <h2>One open model does every AI job in the product.</h2>
+  <div class="pipe">
+    <div><span class="n">1</span><h3>Read</h3><p>Transcribe the phone photo</p><span class="m nv">Nemotron VL</span></div>
+    <div><span class="n">2</span><h3>Mask</h3><p>IBANs, e-mails, phones</p><span class="m">no model</span></div>
+    <div><span class="n">3</span><h3>Split</h3><p>Numbered clauses</p><span class="m">no model</span></div>
+    <div><span class="n">4</span><h3>Check</h3><p>Pick only from 45 sourced rules</p><span class="m nv">Nemotron</span></div>
+    <div><span class="n">5</span><h3>Verify</h3><p>Drop a flag if its quote is not in the contract</p><span class="m">no model</span></div>
+    <div><span class="n">6</span><h3>Review, rewrite, write</h3><p>Wider review, redline, letter, chat, offer comparison</p><span class="m nv">Nemotron</span></div>
+  </div>
+  <div class="roles">
+    <div class="k"><h3>NVIDIA Nemotron 3.5 Super VL</h3><p>Every AI step in the product runs on it, on Token Factory. One model reads the photo and does the legal matching.</p></div>
+    <div><h3>DeepSeek V4.1 Flash</h3><p>Second open model on Token Factory, benchmark only.</p></div>
+    <div><h3>Claude Opus 5.5</h3><p>Closed baseline, benchmark only. Not in the product.</p></div>
+  </div>
+  <aside class="notes">
+    <p class="t">Required, about 10 seconds &middot; Token Factory (PITCH.md slide 6). Do not skip: Token Factory use is 20% of the score. The time comes from demo step 6, the chat, which is now skipped.</p>
+    <p>Every AI step runs on one open model, Nemotron 3.5 Super VL, on Nebius Token Factory. Read, mask personal data, split, check against 45 sourced rules, verify quotes. A flag is dropped if its quote is not in the contract.</p>
+  </aside>
+</section>
+
+<!-- 9 -->
+<section class="slide list" aria-label="Slide 9">
+  <p class="kicker">Who pays</p>
+  <h2>Individuals check free. Relocation agencies, HR teams and tenant associations pay for a licence.</h2>
+  <ul class="pts dense">
+    <li><b>Relocation agencies</b> moving expats into German leases.</li>
+    <li><b>HR teams</b> onboarding international hires on German job contracts.</li>
+    <li><b>Tenant associations</b>, who read these contracts by hand today. Open weights let them run it on their own servers.</li>
+    <li>Only the German text binds in a dispute, and employers don&rsquo;t have to translate it.</li>
+    <li>A check costs <b>$0.0027</b> from text and <b>$0.0040</b> from photos on our benchmark, which is why the first check can be free.</li>
+  </ul>
+  <aside class="notes">
+    <p class="t">4:00 to 4:15 &middot; Who pays</p>
+    <p>Individuals check free. Relocation agencies, HR teams onboarding international hires, and tenant associations pay for a licence. Because the weights are open, a tenant association can run it on its own servers.</p>
+  </aside>
+</section>
+
+<!-- 10 -->
+<section class="slide list" aria-label="Slide 10">
+  <p class="kicker">Responsible design</p>
+  <h2>It only says what it can quote and source.</h2>
+  <ul class="pts dense">
+    <li>IBANs, e-mails and phone numbers are <b>masked before any model</b> sees the text.</li>
+    <li><b>Nothing is stored.</b> Contracts are processed in memory.</li>
+    <li>The rule check picks only from <b>45 sourced rules</b>. Every flag, and every wider-review point, needs a quote found word for word in the contract, or it is dropped.</li>
+    <li>The suggested wording is tied to the catalog rule and statute shown beside it.</li>
+    <li>Benchmark contracts are synthetic, with no real persons.</li>
+    <li><b>Orientation, not legal advice.</b> It points people to a Mieterverein, a union or a lawyer.</li>
+  </ul>
+  <aside class="notes">
+    <p class="t">4:15 to 4:30 &middot; Why it's safe</p>
+    <p>Phone numbers, emails and IBANs are masked before any model sees the text. Nothing is stored on our server. It says plainly that it is orientation, not legal advice, and it points people to a Mieterverein or a lawyer.</p>
+  </aside>
+</section>
+
+<!-- 11 -->
+<section class="slide list" aria-label="Slide 11">
+  <p class="kicker">The ask</p>
+  <h2>Vote on the gap: <em>0.38 alone, 1.00 inside Klausel.</em></h2>
+  <ul class="pts">
+    <li>Same open model, Nemotron 3.5 Super VL. The pipeline makes the difference.</li>
+    <li>Tenant associations and HR teams: test Klausel on real contracts with us.</li>
+  </ul>
+  <div class="grow"></div>
+  <a class="url end" href="https://klausel.vercel.app" target="_blank" rel="noopener">klausel.vercel.app</a>
+  <aside class="notes">
+    <p class="t">4:30 to 5:00 &middot; The ask</p>
+    <p>We are asking for two things. Vote for us on the score that matters here: the same open model, 0.38 alone and 1.00 inside Klausel. And if you work with a tenant association or an HR team, talk to me after. I want to test Klausel on real contracts with you.</p>
+  </aside>
+</section>
+
+<!-- 12 -->
+<section class="slide poster" aria-label="Slide 12">
+  <div class="poster-text">
+    <p class="kicker">The poster</p>
+    <h2>Klausel on <em>one page.</em></h2>
+    <p class="poster-cap">Printable summary of the checker, the method and the scores: klausel.vercel.app/poster/poster.png</p>
+  </div>
+  <img src="/poster/poster.png" alt="Klausel poster: a checker for invalid clauses in German rental, job and subscription contracts, built on Nemotron 3.5 Super VL, with how it works and the benchmark scores" width="1190" height="1684">
+  <aside class="notes">
+    <p class="t">Poster</p>
+    <p>The whole project on one page, for the poster wall and for sharing.</p>
+  </aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" aria-label="Slide 13">
+  <p class="kicker">Appendix A &middot; full benchmark</p>
+  <h2>Every setup we ran, on the same 30 contracts.</h2>
+  <table>
+    <thead><tr><th>Setup</th><th>Model</th><th class="n">F1</th><th class="n">Recall</th><th class="n">Legal clauses flagged</th><th class="n">Median time</th><th class="n">Cost / contract (mean)</th></tr></thead>
+    <tbody>
+      <tr><td>Asked directly (same-model baseline)</td><td>Nemotron 3.5 Super VL</td><td class="n">0.38</td><td class="n">0.24</td><td class="n">3 of 76</td><td class="n">20.1 s</td><td class="n">$0.0037</td></tr>
+      <tr><td>Asked directly (baseline)</td><td>Claude Opus 5.5</td><td class="n">0.96</td><td class="n">1.00</td><td class="n">4 of 76 (5.3%)</td><td class="n">10.8 s</td><td class="n">$0.028</td></tr>
+      <tr class="k"><td>Klausel pipeline, text</td><td>Nemotron 3.5 Super VL</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">5.7 s</td><td class="n">$0.0027</td></tr>
+      <tr class="k"><td>Klausel pipeline, photos</td><td>Nemotron 3.5 Super VL</td><td class="n">0.99</td><td class="n">0.99</td><td class="n">0 of 76</td><td class="n">16.0 s</td><td class="n">$0.0040</td></tr>
+      <tr><td>Klausel pipeline, text</td><td>DeepSeek V4.1 Flash</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">10.5 s</td><td class="n">$0.0014</td></tr>
+      <tr><td>Klausel pipeline, text</td><td>Claude Opus 5.5</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">4.0 s</td><td class="n">$0.019</td></tr>
+      <tr><td>Klausel pipeline, photos</td><td>Claude Opus 5.5</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">12.4 s</td><td class="n">$0.051</td></tr>
+    </tbody>
+  </table>
+  <p class="src mt">Source: data/results.json, run 2 Dec 2026, list prices read the same day. Synthetic contracts, so treat scores as a ceiling. Re-run live at /eval.</p>
+  <aside class="notes">
+    <p class="t">Backup only</p>
+    <p>Use if asked about the pipeline on other models or about speed. The catalog pipeline lifts every model; Nemotron gives vision and checking in one open model at a fraction of a cent.</p>
+  </aside>
+</section>
+
+<!-- 14 -->
+<section class="slide list" aria-label="Slide 14">
+  <p class="kicker">Appendix B &middot; likely questions</p>
+  <h2>Answers we expect to give.</h2>
+  <div class="qa">
+    <div><h3>Is this legal advice?</h3><p>No. Every flag is quoted and sourced, and it points to a Mieterverein, union or lawyer.</p></div>
+    <div><h3>The scores look too good.</h3><p>The 30 contracts are synthetic, so treat them as a ceiling. The real-document test is the honest number: Klausel caught 13 of 17 and Claude asked directly 14 of 17, but Klausel wrongly flagged 2 of 8 valid clauses against 5 of 8.</p></div>
+    <div><h3>What about hallucinations?</h3><p>The rule check picks only from 45 sourced rules. Every point, including the wider review, must quote the contract word for word. Anything it can&rsquo;t quote is dropped.</p></div>
+    <div><h3>Why not just use Claude?</h3><p>Claude inside Klausel also scores 1.00. Nemotron does it at $0.0027 against $0.019 a contract, reads photos in the same model, and has open weights, so a tenant association can host it.</p></div>
+    <div><h3>What is next?</h3><p>More contract types, more rules, and real anonymised contracts with a Mieterverein.</p></div>
+  </div>
+  <aside class="notes">
+    <p class="t">Q&amp;A backup</p>
+    <p>Answers from PITCH.md "Likely questions".</p>
+  </aside>
+</section>
+
+</main>
+</div>
+<div id="count" aria-hidden="true"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="notes"></div>
+
+<script>
+(function () {
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var count = document.getElementById('count');
+  var notes = document.getElementById('notes');
+  var live = document.getElementById('live');
+  var popup = null;
+  var armed = document.hasFocus();
+  var phone = window.matchMedia('(max-width: 700px) and (orientation: portrait)');
+  var i = 0;
+  window.addEventListener('blur', function () { armed = false; });
+  window.addEventListener('focus', function () { setTimeout(function () { armed = true; }, 300); });
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    deck.style.transform = phone.matches ? 'none' : 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  function fromHash() {
+    var n = parseInt(location.hash.replace('#', ''), 10);
+    return isNaN(n) ? 0 : Math.max(0, Math.min(slides.length - 1, n - 1));
+  }
+  function show(n, push) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('on', k === i); el.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    var a = slides[i].querySelector('aside.notes');
+    notes.innerHTML = '<p class="t">Slide ' + (i + 1) + '</p>' + (a ? a.innerHTML : '<p>No notes.</p>');
+    live.textContent = 'Slide ' + (i + 1) + ' of ' + slides.length;
+    if (popup && !popup.closed) popup.document.body.innerHTML = notes.innerHTML;
+    var h = '#' + (i + 1);
+    if (location.hash !== h) { if (push) history.pushState(null, '', h); else history.replaceState(null, '', h); }
+    document.title = 'Klausel deck ' + (i + 1) + '/' + slides.length;
+  }
+  function go(d) { show(i + d, true); }
+  function openNotes() {
+    if (popup && !popup.closed) { popup.focus(); return; }
+    popup = window.open('', 'klausel-notes', 'width=900,height=640');
+    if (!popup) return;
+    popup.document.title = 'Klausel speaker notes';
+    var st = popup.document.createElement('style');
+    st.textContent = 'body{margin:0;padding:24px 32px;background:#1b1a16;color:#f3efe6;font:22px/1.5 system-ui,-apple-system,sans-serif}p{margin:0 0 12px;max-width:60em}.t{font-weight:700;color:#ffe07a}';
+    popup.document.head.appendChild(st);
+    popup.document.body.innerHTML = notes.innerHTML;
+    popup.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); } });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) || k === 'Enter') { e.preventDefault(); go(1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) || k === 'Backspace') { e.preventDefault(); go(-1); }
+    else if (k === 'Home') { e.preventDefault(); show(0, true); }
+    else if (k === 'End') { e.preventDefault(); show(slides.length - 1, true); }
+    else if (k === 'n' || k === 'N') { notes.classList.toggle('on'); }
+    else if (k === 'p' || k === 'P') { openNotes(); }
+    else if (k === 'f' || k === 'F') { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (document.exitFullscreen) document.exitFullscreen(); }
+  });
+  document.getElementById('viewport').addEventListener('click', function (e) {
+    if (!armed || phone.matches) { armed = true; return; }
+    if (e.target.closest('a') || (window.getSelection && String(window.getSelection()))) return;
+    if (e.clientX < window.innerWidth * 0.25 || e.shiftKey) go(-1); else go(1);
+  });
+  window.addEventListener('hashchange', function () { show(fromHash(), false); });
+  window.addEventListener('resize', fit);
+  fit();
+  show(fromHash(), false);
+})();
+</script>
+</body>
+</html>
