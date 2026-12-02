@@ -148,7 +148,7 @@ export default function Eval() {
       <p className="note">
         F1 balances precision (flags that were real problems) and recall (real problems that were found). &quot;Legal traps
         flagged&quot; counts compliant clauses wrongly flagged; lower is better. &quot;Asked directly&quot; means the model gets the
-        contract and a plain instruction, the way people use a chatbot today. Prices are list prices per million tokens. &quot;From photos&quot; setups get each contract as a phone-style photo of the printed page (tilted, unevenly lit, JPEG) and must read it first; &quot;words read right&quot; is the share of the contract’s words found in the transcript.
+        contract and a plain instruction, the way people use a chatbot today. Prices are list prices per million tokens, read on 2 Dec 2026: Nemotron 3.5 Super VL $0.30 in / $0.90 out, DeepSeek V4.1 Flash $0.30 / $1.20, Claude Opus 5.5 $4 / $20. &quot;From photos&quot; setups get each contract as a phone-style photo of the printed page (tilted, unevenly lit, JPEG) and must read it first; &quot;words read right&quot; is the share of the contract’s words found in the transcript.
       </p>
     </main>
   );
