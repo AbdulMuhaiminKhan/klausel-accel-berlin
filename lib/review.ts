@@ -3,7 +3,7 @@
 // cut into parts that are reviewed in parallel. Each point must quote the contract; points whose
 // quote is not found are dropped, the same verifier the catalog check uses.
 import type { ContractType } from "./catalog";
-import { type Clause, locateQuote } from "./check";
+import { chunkClauses, type Clause, locateQuote } from "./check";
 import { completeJson, cost, type Usage } from "./llm";
 import { helperModel } from "./assistant";
 
@@ -47,34 +47,16 @@ Rules:
 - "why": 1 to 2 plain English sentences. Say "may" or "likely" when it depends on facts.
 - "law": the statute or court ruling only if you are sure (e.g. "§ 536 Abs. 4 BGB"), else "".
 - "ask": one sentence the ${PARTY[type]} can ask or request in writing.
-- At most 10 points for this part, most important first. Skip boilerplate that is plainly fine.
+- At most 6 points for this part, most important first. Be brief. Skip boilerplate that is plainly fine.
 Answer with JSON only: {"points":[{"clause":"c12","level":"high","title":"...","quote":"...","why":"...","law":"","ask":"..."}]}
 If nothing in this part is worth raising, answer {"points":[]}.`;
-
-// Cut the numbered clauses into parts of roughly equal size.
-function chunk(clauses: Clause[], maxChars = 22000): Clause[][] {
-  const parts: Clause[][] = [];
-  let cur: Clause[] = [];
-  let size = 0;
-  for (const c of clauses) {
-    if (size + c.text.length > maxChars && cur.length) {
-      parts.push(cur);
-      cur = [];
-      size = 0;
-    }
-    cur.push(c);
-    size += c.text.length + 8;
-  }
-  if (cur.length) parts.push(cur);
-  return parts;
-}
 
 const RANK: Record<Level, number> = { high: 0, medium: 1, info: 2 };
 
 export async function reviewContract(type: ContractType, clauses: Clause[]): Promise<Review> {
   const t0 = Date.now();
   const m = helperModel();
-  const parts = chunk(clauses);
+  const parts = chunkClauses(clauses, 10000);
   const today = new Date().toISOString().slice(0, 10);
   const runs = await Promise.all(
     parts.map((p, i) =>
@@ -82,7 +64,7 @@ export async function reviewContract(type: ContractType, clauses: Clause[]): Pro
         m,
         system(type, i + 1, parts.length, today),
         [{ type: "text", text: p.map((c) => `[${c.id}] ${c.text}`).join("\n\n") }],
-        3000,
+        2000,
       ).catch(() => null),
     ),
   );

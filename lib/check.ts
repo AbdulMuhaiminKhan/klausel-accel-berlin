@@ -79,6 +79,24 @@ export function locateQuote(quote: string, clauses: Clause[], preferred?: string
   return clauses.find((c) => squash(c.text).includes(q))?.id ?? null;
 }
 
+// Cut numbered clauses into parts of at most maxChars, for parallel model calls.
+export function chunkClauses(clauses: Clause[], maxChars = 20000): Clause[][] {
+  const parts: Clause[][] = [];
+  let cur: Clause[] = [];
+  let size = 0;
+  for (const c of clauses) {
+    if (size + c.text.length > maxChars && cur.length) {
+      parts.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(c);
+    size += c.text.length + 8;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+
 // ---- prompts ----------------------------------------------------------------
 
 const TYPE_DESC: Record<ContractType, string> = {
@@ -147,17 +165,20 @@ export async function checkContract(input: {
   const masked = maskPii(text);
   const type = input.type ?? detectType(masked);
   const clauses = splitClauses(masked);
-  const numbered = clauses.map((c) => `[${c.id}] ${c.text}`).join("\n\n");
-
   const system = mode === "catalog" ? catalogPrompt(type) : GENERIC_PROMPT;
-  const res = await complete(checker, system, [{ type: "text", text: numbered }], { json: true, maxTokens: 4000 });
-  steps.push({ step: "check", model: res.model, ms: res.ms, usage: res.usage, usd: cost(checker, res.usage) });
-
+  // Long contracts are checked in parts side by side; the benchmark contracts fit in one part.
+  const parts = chunkClauses(clauses);
+  const results = await Promise.all(
+    parts.map((p) =>
+      complete(checker, system, [{ type: "text", text: p.map((c) => `[${c.id}] ${c.text}`).join("\n\n") }], { json: true, maxTokens: 4000 }),
+    ),
+  );
   let raw: Flag[] = [];
-  try {
-    raw = parseJson<{ flags: Flag[] }>(res.text).flags ?? [];
-  } catch {
-    raw = [];
+  for (const res of results) {
+    steps.push({ step: "check", model: res.model, ms: res.ms, usage: res.usage, usd: cost(checker, res.usage) });
+    try {
+      raw = raw.concat(parseJson<{ flags: Flag[] }>(res.text).flags ?? []);
+    } catch {}
   }
 
   const flags: Flag[] = [];
