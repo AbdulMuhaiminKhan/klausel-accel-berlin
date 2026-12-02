@@ -89,7 +89,7 @@ export function summarize(scores: ContractScore[]) {
     trapFalseFlagRate: sum("traps") ? sum("trapsFlagged") / sum("traps") : 0,
     rightTypeRate: tp ? sum("rightType") / tp : 0,
     dropped: sum("dropped"),
-    medianMs: ms.length ? ms[Math.floor(ms.length / 2)] : 0,
+    medianMs: !ms.length ? 0 : ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2,
     usdPerContract: ok.length ? sum("usd") / ok.length : 0,
     readAcc: ok.some((s) => s.readAcc !== undefined) ? ok.reduce((a, s) => a + (s.readAcc ?? 0), 0) / ok.length : null,
   };
