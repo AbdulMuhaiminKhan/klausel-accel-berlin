@@ -104,6 +104,7 @@ export default function Home() {
   const [review, setReview] = useState<Review | null>(null);
   const [reviewErr, setReviewErr] = useState("");
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [showInfo, setShowInfo] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -233,7 +234,7 @@ export default function Home() {
     post<Review>("/api/review", { type: d.type, clauses: d.clauses })
       .then((r) => {
         setReview(r);
-        setPicked(new Set(r.points.map((p, i) => (p.level === "info" ? -1 : i)).filter((i) => i >= 0)));
+        setPicked(new Set(r.points.map((p, i) => (p.level === "high" ? i : -1)).filter((i) => i >= 0).slice(0, 12)));
       })
       .catch((e) => setReviewErr((e as Error).message));
   }
@@ -536,7 +537,7 @@ export default function Home() {
             {review && review.points.length > 0 && (
               <>
                 <ol className="points">
-                  {review.points.map((p, i) => (
+                  {review.points.map((p, i) => (p.level === "info" && !showInfo ? null :
                     <li key={i} className={`point ${p.level} ${focus === p.clause ? "sel" : ""}`}>
                       <label className="pick" title="Include in the letter">
                         <input type="checkbox" checked={picked.has(i)} onChange={() => togglePick(i)} />
@@ -558,9 +559,14 @@ export default function Home() {
                     </li>
                   ))}
                 </ol>
+                {review.points.some((p) => p.level === "info") && (
+                  <button className="ghost small" style={{ marginTop: 10 }} onClick={() => setShowInfo((v) => !v)}>
+                    {showInfo ? "Hide" : "Show"} {review.points.filter((p) => p.level === "info").length} good-to-know points
+                  </button>
+                )}
                 <div className="row packrow">
                   <span className="muted">
-                    {picked.size} point{picked.size === 1 ? "" : "s"} ticked. Klausel turns them into one German letter to send.
+                    {picked.size} point{picked.size === 1 ? "" : "s"} ticked{picked.size > 15 ? " (the letter covers the first 15)" : ""}. Klausel turns them into one German letter to send.
                   </span>
                   <button
                     className="btn"
