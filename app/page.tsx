@@ -22,6 +22,9 @@ type Sample = { id: string; title: string; text: string; type: ContractType };
 type Msg = { role: "user" | "assistant"; text: string; cites?: string[] };
 type Term = { label: string; value: string; clause: string };
 type Terms = { items: Term[]; money: Term[]; dates: Term[] };
+type Point = { title: string; clause: string; quote: string; why: string; ask: string; law?: string; level: "high" | "medium" | "info" };
+type Review = { verdict: "clarify" | "caution" | "standard"; points: Point[]; dropped: number; parts: number; ms: number; usd: number };
+const LEVEL: Record<Point["level"], string> = { high: "Raise before signing", medium: "Worth asking", info: "Good to know" };
 
 const TYPE_LABEL: Record<ContractType, string> = {
   rental: "Rental contract",
@@ -98,6 +101,9 @@ export default function Home() {
   const [signed, setSigned] = useState<"before" | "after">("before");
   const [writing, setWriting] = useState(false);
   const [letterErr, setLetterErr] = useState("");
+  const [review, setReview] = useState<Review | null>(null);
+  const [reviewErr, setReviewErr] = useState("");
+  const [picked, setPicked] = useState<Set<number>>(new Set());
   const resultsRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -178,6 +184,9 @@ export default function Home() {
     setMsgs([]);
     setLetter(null);
     setFocus(null);
+    setReview(null);
+    setReviewErr("");
+    setPicked(new Set());
     try {
       const body = { ...(tab === "photo" ? { images } : { text }), ...(kind === "auto" ? {} : { type: kind }) };
       const d = await post<Result>("/api/check", body);
@@ -194,6 +203,7 @@ export default function Home() {
       post<Terms>("/api/terms", ctx(d))
         .then(setTerms)
         .catch(() => setTerms({ items: [], money: [], dates: [] }));
+      startReview(d);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -217,13 +227,34 @@ export default function Home() {
     }
   }
 
+  function startReview(d: Result) {
+    setReview(null);
+    setReviewErr("");
+    post<Review>("/api/review", { type: d.type, clauses: d.clauses })
+      .then((r) => {
+        setReview(r);
+        setPicked(new Set(r.points.map((p, i) => (p.level === "info" ? -1 : i)).filter((i) => i >= 0)));
+      })
+      .catch((e) => setReviewErr((e as Error).message));
+  }
+
+  function togglePick(i: number) {
+    setPicked((s) => {
+      const n = new Set(s);
+      if (n.has(i)) n.delete(i);
+      else n.add(i);
+      return n;
+    });
+  }
+
   async function writeLetter() {
     if (!res) return;
     setWriting(true);
     setLetter(null);
     setLetterErr("");
     try {
-      setLetter(await post("/api/letter", { ...ctx(res), stage: signed }));
+      const points = (review?.points ?? []).filter((_, i) => picked.has(i)).map(({ clause, title, quote, ask, law }) => ({ clause, title, quote, ask, law }));
+      setLetter(await post("/api/letter", { ...ctx(res), points, stage: signed }));
     } catch (e) {
       setLetterErr((e as Error).message);
     } finally {
@@ -242,6 +273,18 @@ export default function Home() {
   const high = res?.flags.filter((f) => f.info?.severity !== "medium").length ?? 0;
   const med = (res?.flags.length ?? 0) - high;
   const termRows = terms ? [...terms.dates, ...terms.money, ...terms.items] : [];
+  const rHigh = review?.points.filter((p) => p.level === "high").length ?? 0;
+  const rMed = review?.points.filter((p) => p.level === "medium").length ?? 0;
+  const headline =
+    res && res.flags.length > 0
+      ? `${res.flags.length} clause${res.flags.length > 1 ? "s" : ""} to push back on`
+      : !review
+        ? "No clause matched our 24 known problems"
+        : rHigh > 0
+          ? `${rHigh} point${rHigh > 1 ? "s" : ""} to clarify before signing`
+          : rMed > 0
+            ? "Proceed with care"
+            : "Looks standard";
 
   return (
     <main>
@@ -416,9 +459,7 @@ export default function Home() {
           <div className="verdict">
             <div>
               <h2>
-                {res.flags.length === 0
-                  ? "No red flags found"
-                  : `${res.flags.length} clause${res.flags.length > 1 ? "s" : ""} to push back on`}
+                {headline}
               </h2>
               <span className="muted">
                 {TYPE_LABEL[res.type]} · {res.clauses.length} clauses checked in {(res.ms / 1000).toFixed(1)} s
@@ -430,7 +471,9 @@ export default function Home() {
             <div className="meter">
               {high > 0 && <span className="chip">{high} likely invalid</span>}
               {med > 0 && <span className="chip medium">{med} to check</span>}
-              {res.flags.length === 0 && <span className="chip ok">Looks fair</span>}
+              {review && rHigh > 0 && <span className="chip">{rHigh} to raise</span>}
+              {review && rMed > 0 && <span className="chip medium">{rMed} to ask about</span>}
+              {res.flags.length === 0 && review?.verdict === "standard" && <span className="chip ok">Looks standard</span>}
             </div>
           </div>
           {res.notice && <p className="muted">{res.notice}</p>}
@@ -460,12 +503,87 @@ export default function Home() {
             {calErr && <div className="err">{calErr}</div>}
           </div>
 
+          <div className="card review">
+            <div className="reviewhead">
+              <div>
+                <h3 className="sub" style={{ margin: 0 }}>Wider review</h3>
+                <p className="muted" style={{ margin: "4px 0 0" }}>
+                  Nemotron read all {res.clauses.length} clauses like a tenant advisor would, beyond the 24 known problems. Every
+                  point quotes your contract.
+                </p>
+              </div>
+              {review && (
+                <span className="engine">
+                  {review.parts > 1 ? `${review.parts} parts in parallel · ` : ""}
+                  {(review.ms / 1000).toFixed(0)} s · ${review.usd.toFixed(4)}
+                </span>
+              )}
+            </div>
+            {!review && !reviewErr && (
+              <p className="muted" aria-live="polite">
+                Reading the whole contract for anything worth asking about. Long contracts take up to a minute…
+              </p>
+            )}
+            {reviewErr && (
+              <div className="err">
+                {reviewErr}{" "}
+                <button className="ghost" onClick={() => startReview(res)}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {review && review.points.length === 0 && <p className="muted">Nothing beyond standard terms stood out.</p>}
+            {review && review.points.length > 0 && (
+              <>
+                <ol className="points">
+                  {review.points.map((p, i) => (
+                    <li key={i} className={`point ${p.level} ${focus === p.clause ? "sel" : ""}`}>
+                      <label className="pick" title="Include in the letter">
+                        <input type="checkbox" checked={picked.has(i)} onChange={() => togglePick(i)} />
+                        <span className="visually-hidden">Include in the letter</span>
+                      </label>
+                      <div>
+                        <span className={`chip ${p.level === "high" ? "" : p.level}`}>{LEVEL[p.level]}</span>
+                        <h4>{p.title}</h4>
+                        <button className="quote" onClick={() => showClause(p.clause)} title="Show the clause">
+                          “{p.quote}”
+                        </button>
+                        <p>{p.why}{p.law ? <span className="muted"> ({p.law})</span> : null}</p>
+                        {p.ask && (
+                          <p className="ask">
+                            <b>Ask:</b> {p.ask}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <div className="row packrow">
+                  <span className="muted">
+                    {picked.size} point{picked.size === 1 ? "" : "s"} ticked. Klausel turns them into one German letter to send.
+                  </span>
+                  <button
+                    className="btn"
+                    disabled={picked.size === 0 && res.flags.length === 0}
+                    onClick={() => {
+                      setPanel("letter");
+                      writeLetter();
+                      setTimeout(() => document.querySelector(".panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+                    }}
+                  >
+                    Write my negotiation letter
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
           <div className="grid2">
             <div className="flags">
               {res.flags.length === 0 && (
                 <div className="card allgood">
                   <h3 style={{ marginTop: 0 }}>Nothing from our list of 24 known problems.</h3>
-                  <p className="muted">That doesn’t make every clause fair. Ask Klausel about anything you’re unsure of.</p>
+                  <p className="muted">These are clauses courts have already struck down. The wider review above covers everything else worth asking about.</p>
                 </div>
               )}
               {res.flags.map((f, i) => (
@@ -562,8 +680,8 @@ export default function Home() {
 
               {panel === "letter" && (
                 <div>
-                  {res.flags.length === 0 ? (
-                    <p className="muted">No red flags, so there’s nothing to ask them to change.</p>
+                  {res.flags.length === 0 && picked.size === 0 ? (
+                    <p className="muted">Tick the points you want to raise in the wider review, and Klausel writes the letter.</p>
                   ) : (
                     <>
                       <div className="seg" role="group" aria-label="Signed already?">

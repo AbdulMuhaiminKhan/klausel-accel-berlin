@@ -2,13 +2,16 @@
 // for reading); a scanned PDF is rendered to page images that Nemotron VL then reads.
 "use client";
 
-const MAX_PAGES = 6;
+// Text PDFs are cheap to read, so long leases are read in full; scans become images for
+// Nemotron VL, which the check route caps at 6 pages.
+const MAX_TEXT_PAGES = 40;
+const MAX_SCAN_PAGES = 6;
 
 export async function readPdf(file: File): Promise<{ text: string; images: string[]; pages: number }> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const pages = Math.min(doc.numPages, MAX_PAGES);
+  const pages = Math.min(doc.numPages, MAX_TEXT_PAGES);
 
   const texts: string[] = [];
   for (let i = 1; i <= pages; i++) {
@@ -37,7 +40,7 @@ export async function readPdf(file: File): Promise<{ text: string; images: strin
   if (text.replace(/\s/g, "").length > 80 * pages) return { text, images: [], pages: doc.numPages };
 
   const images: string[] = [];
-  for (let i = 1; i <= pages; i++) {
+  for (let i = 1; i <= Math.min(pages, MAX_SCAN_PAGES); i++) {
     const page = await doc.getPage(i);
     const base = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({ scale: Math.min(2, 1600 / Math.max(base.width, base.height)) });
