@@ -15,6 +15,7 @@ export type ContractScore = {
   dropped: number; // flags removed by the verifier
   ms: number;
   usd: number;
+  readAcc?: number; // photo runs: share of the source words found in the transcript
   error?: string;
 };
 
@@ -54,6 +55,23 @@ export function scoreRun(c: TestContract, r: CheckResult): ContractScore {
   };
 }
 
+// Word-level recall of the source text in the transcript (order-insensitive, counts repeats).
+export function readAccuracy(source: string, transcript: string): number {
+  const words = (s: string) => norm(s).split(" ").filter(Boolean);
+  const pool = new Map<string, number>();
+  for (const w of words(transcript)) pool.set(w, (pool.get(w) ?? 0) + 1);
+  const src = words(source);
+  let hit = 0;
+  for (const w of src) {
+    const n = pool.get(w) ?? 0;
+    if (n > 0) {
+      hit++;
+      pool.set(w, n - 1);
+    }
+  }
+  return src.length ? hit / src.length : 0;
+}
+
 export function summarize(scores: ContractScore[]) {
   const ok = scores.filter((s) => !s.error);
   const sum = (k: keyof ContractScore) => ok.reduce((a, s) => a + (s[k] as number), 0);
@@ -73,5 +91,6 @@ export function summarize(scores: ContractScore[]) {
     dropped: sum("dropped"),
     medianMs: ms.length ? ms[Math.floor(ms.length / 2)] : 0,
     usdPerContract: ok.length ? sum("usd") / ok.length : 0,
+    readAcc: ok.some((s) => s.readAcc !== undefined) ? ok.reduce((a, s) => a + (s.readAcc ?? 0), 0) / ok.length : null,
   };
 }
