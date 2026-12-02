@@ -38,6 +38,7 @@ export default function Compare() {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState("");
   const [err, setErr] = useState("");
   const [res, setRes] = useState<{ a: Checked; b: Checked; v: Verdict } | null>(null);
 
@@ -53,8 +54,10 @@ export default function Compare() {
     setErr("");
     setRes(null);
     try {
+      setStage("Checking both contracts…");
       const [ca, cb] = await Promise.all([post<Checked>("/api/check", { text: a }), post<Checked>("/api/check", { text: b })]);
       const ctx = (c: Checked) => ({ type: c.type, clauses: c.clauses, flags: c.flags.map(({ clause, flag }) => ({ clause, flag })) });
+      setStage(`Found ${ca.flags.length} and ${cb.flags.length} red flags. Comparing them clause by clause…`);
       const v = await post<Verdict>("/api/compare", { a: ctx(ca), b: ctx(cb) });
       setRes({ a: ca, b: cb, v });
     } catch (e) {
@@ -78,9 +81,9 @@ export default function Compare() {
         </div>
         <div className="row">
           <button className="btn" onClick={run} disabled={busy || a.trim().length < 40 || b.trim().length < 40}>
-            {busy ? "Checking both…" : "Compare"}
+            {busy ? "Working…" : "Compare"}
           </button>
-          <span className="muted">Personal data is masked before any AI sees it. Nothing is stored.</span>
+          <span className="muted" aria-live="polite">{busy ? `${stage} This takes about half a minute.` : "Personal data is masked before any AI sees it. Nothing is stored."}</span>
         </div>
         {err && <div className="err">{err}</div>}
       </div>
