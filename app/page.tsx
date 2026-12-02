@@ -221,6 +221,8 @@ export default function Home() {
         Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 18 known problems, each
         backed by a statute or court ruling, and only when it can quote the clause word for word. Before you act, check
         with a tenants&apos; association (Mieterverein), a trade union or a lawyer.
+        <br />
+        Built by Abdul Muhaimin Khan for Accel AI Innovate Berlin.
       </p>
     </main>
   );

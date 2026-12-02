@@ -93,7 +93,7 @@ async function anthropicCall(
   parts: Part[],
   opts: { maxTokens?: number },
 ): Promise<Omit<LlmResult, "ms">> {
-  const client = new Anthropic();
+  const client = new Anthropic({ baseURL: process.env.BASELINE_BASE_URL || "https://api.anthropic.com" });
   const content: Anthropic.ContentBlockParam[] = parts.map((p) => {
     if (p.type === "text") return { type: "text", text: p.text };
     const [, mediaType, data] = p.dataUrl.match(/^data:(image\/\w+);base64,(.*)$/) ?? [];
