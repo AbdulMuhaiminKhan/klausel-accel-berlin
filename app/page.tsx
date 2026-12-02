@@ -1,4 +1,6 @@
 "use client";
+import { accountsEnabled } from "@/lib/supabase";
+import { SAVE_NOTE } from "./_components/Account";
 import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
@@ -533,7 +535,7 @@ export default function Home() {
           <button className="btn" disabled={!ready || busy} onClick={run}>
             {busy ? "Checking…" : "Check contract"}
           </button>
-          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them. If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt). Delete it any time.</span>
+          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them.{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
         </div>
         {busy && (
           <div className="progress" aria-live="polite">
