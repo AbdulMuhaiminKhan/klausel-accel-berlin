@@ -1,4 +1,5 @@
 "use client";
+import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
 import { contractName, saveToLibrary } from "@/lib/ui";
@@ -709,7 +710,17 @@ export default function Home() {
                       <b>Why</b>
                       <span>{f.info.why}</span>
                       <b>Law</b>
-                      <span>{f.info.law}</span>
+                      <span>
+                        {f.info.law}
+                        {lawLink(f.flag) && (
+                          <>
+                            {" "}
+                            <a className="lawlink" href={lawLink(f.flag)!.url} target="_blank" rel="noopener noreferrer" title={lawLink(f.flag)!.title}>
+                              Read the law
+                            </a>
+                          </>
+                        )}
+                      </span>
                       <b>Ask for</b>
                       <span>{f.info.ask}</span>
                     </div>

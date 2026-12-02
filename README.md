@@ -14,6 +14,8 @@ Built for Accel AI Innovate: Berlin (2 Dec 2026) on open models via Nebius Token
 7. **Fair wording**: on any flagged clause or review point, Nemotron redrafts the clause in fair German, shown as tracked changes against the original with an English translation. The letter then proposes that wording word for word.
 8. **Negotiation pack**: the user ticks the points they care about and Klausel writes one German letter to the landlord, employer or provider, with an English translation. Text PDFs are read in full (up to 40 pages); scans up to 6 pages.
 
+Source links collected with Tavily at build time; no contract text leaves for search. `scripts/sources.ts` searches each rule's own citation on gesetze-im-internet.de, dejure.org, the BGH, the BAG and Verbraucherzentrale, keeps a link only if it points at the cited section or case number (`data/sources.json`, 36 of 45 rules), and flag cards show it as "Read the law".
+
 ## Why Nemotron 3.5 Super VL
 
 Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius Token Factory: reading phone photos of the pages, matching clauses to the catalog, redrafting clauses in fair wording, the contract chat, the letter, key terms and the offer comparison.

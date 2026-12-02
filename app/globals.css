@@ -252,3 +252,4 @@ header.top { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
   .kv b { margin-top: 6px; }
   .askrow { flex-direction: column; }
 }
+.lawlink { font-size: 13px; white-space: nowrap; }
