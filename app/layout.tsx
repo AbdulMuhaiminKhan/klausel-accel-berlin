@@ -1,5 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import Link from "next/link";
+import Nav from "./_components/Nav";
+import ThemeToggle from "./_components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "Klausel · Contract red flags",
@@ -8,23 +11,28 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("klausel.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap"
         />
       </head>
       <body>
         <div className="wrap">
           <header className="top">
-            <a className="brand" href="/"><span className="dot" aria-hidden="true" />Klausel</a>
-            <nav>
-              <a href="/">Check a contract</a>
-              <a href="/eval">How we measured</a>
-            </nav>
+            <Link className="brand" href="/"><span className="dot" aria-hidden="true" />Klausel</Link>
+            <div className="navrow">
+              <Nav />
+              <ThemeToggle />
+            </div>
           </header>
           {children}
         </div>

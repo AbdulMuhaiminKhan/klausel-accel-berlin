@@ -69,7 +69,8 @@ export default function Eval() {
       .then((d) => {
         setConfigs(d.configs);
         setIds(d.contracts.map((c: { id: string }) => c.id));
-      });
+      })
+      .catch(() => setProgress("Couldn’t load the benchmark contracts. Reload the page to try again."));
   }, []);
 
   async function run() {

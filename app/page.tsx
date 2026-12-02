@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { contractName, saveToLibrary } from "@/lib/ui";
 
 type ContractType = "rental" | "employment" | "subscription";
 type Info = { title: string; severity: "high" | "medium"; why: string; law: string; ask: string };
@@ -69,6 +70,8 @@ export default function Home() {
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
+  const [sampleId, setSampleId] = useState("");
+  const formRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
   const [res, setRes] = useState<Result | null>(null);
@@ -87,6 +90,16 @@ export default function Home() {
   const chatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    try {
+      const open = localStorage.getItem("klausel.open");
+      if (open) {
+        localStorage.removeItem("klausel.open");
+        const o = JSON.parse(open);
+        setTab("text");
+        setText(o.text);
+        setKind(o.type);
+      }
+    } catch {}
     fetch("/api/dataset")
       .then((r) => r.json())
       .then((d) => setSamples(d.samples ?? []))
@@ -104,6 +117,21 @@ export default function Home() {
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight });
   }, [msgs, asking]);
 
+  function pickSample(id: string) {
+    const s = samples.find((x) => x.id === id);
+    setSampleId(id);
+    setText(s?.text ?? "");
+    if (s) setKind(s.type);
+  }
+
+  function tryType(type: ContractType) {
+    const s = samples.find((x) => x.type === type);
+    setTab("sample");
+    if (s) pickSample(s.id);
+    else setKind(type);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   const ctx = (r: Result) => ({ type: r.type, clauses: r.clauses, flags: r.flags.map(({ clause, flag }) => ({ clause, flag })) });
 
   async function run() {
@@ -119,6 +147,13 @@ export default function Home() {
       const d = await post<Result>("/api/check", body);
       setRes(d);
       setPanel("ask");
+      if (tab !== "photo")
+        saveToLibrary({
+          name: contractName(text),
+          type: d.type,
+          text,
+          flags: d.flags.map((f) => ({ flag: f.flag, title: f.info?.title ?? "Possible problem", severity: f.info?.severity ?? "high" })),
+        });
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       post<Terms>("/api/terms", ctx(d))
         .then(setTerms)
@@ -176,45 +211,41 @@ export default function Home() {
       <section className="hero">
         <div>
           <h1>
-            Know what you&apos;re signing. <em>Before</em> you sign.
+            Know what you’re signing. <em>Before</em> you sign.
           </h1>
           <p className="lede">
             Klausel reads German contracts, finds clauses that are likely invalid under German law, explains them in plain
             English, answers your questions and writes the letter asking for changes.
           </p>
+          <p className="label">Try it on an example</p>
           <div className="pills">
-            <span className="pill">Leases · Mietvertrag</span>
-            <span className="pill">Jobs · Arbeitsvertrag</span>
-            <span className="pill">Gym, mobile, internet</span>
+            <button className="pill" onClick={() => tryType("rental")} disabled={!samples.length}>
+              A lease <span lang="de">· Mietvertrag</span>
+            </button>
+            <button className="pill" onClick={() => tryType("employment")} disabled={!samples.length}>
+              A job offer <span lang="de">· Arbeitsvertrag</span>
+            </button>
+            <button className="pill" onClick={() => tryType("subscription")} disabled={!samples.length}>
+              A gym contract
+            </button>
           </div>
         </div>
-        <div className="trust">
-          <div>
-            <i>1</i>
-            <p style={{ margin: 0 }}>
-              <b>Snap, paste or pick a sample</b>
-              <span>Reads phone photos of up to 6 pages.</span>
-            </p>
+        <figure className="sheet" aria-label="Example of a flagged clause">
+          <p className="para">§ 4 Mietsicherheit</p>
+          <p>
+            Der Mieter leistet eine Kaution in Höhe von <mark>vier Nettokaltmieten</mark>, das sind 3.400 EUR, zahlbar vor
+            Schlüsselübergabe.
+          </p>
+          <p className="dim">§ 5 Betriebskosten …</p>
+          <div className="margin-note">
+            <b>Likely invalid.</b> A deposit may be at most three months of net cold rent, payable in three instalments. §
+            551 BGB. Ask them to cut it to 2.550 EUR.
           </div>
-          <div>
-            <i>2</i>
-            <p style={{ margin: 0 }}>
-              <b>Only sourced problems, quoted word for word</b>
-              <span>24 known clause types, each with its law or court ruling.</span>
-            </p>
-          </div>
-          <div>
-            <i>3</i>
-            <p style={{ margin: 0 }}>
-              <b>Ask, then act</b>
-              <span>Chat about your contract and get a ready-to-send letter in German.</span>
-            </p>
-          </div>
-        </div>
+        </figure>
       </section>
 
-      <div className="card">
-        <p className="label">Contract type</p>
+      <div className="card" ref={formRef} id="check">
+        <p className="label">What kind of contract?</p>
         <div className="seg" role="group" aria-label="Contract type">
           {(["auto", "rental", "employment", "subscription"] as const).map((k) => (
             <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -223,7 +254,7 @@ export default function Home() {
           ))}
         </div>
 
-        <p className="label">Your contract</p>
+        <p className="label">How do you want to add it?</p>
         <div className="seg" role="group" aria-label="Input">
           {(["sample", "photo", "text"] as const).map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
@@ -283,12 +314,8 @@ export default function Home() {
           <div className="inputs">
             <div>
               <select
-                onChange={(e) => {
-                  const s = samples.find((x) => x.id === e.target.value);
-                  setText(s?.text ?? "");
-                  if (s) setKind(s.type);
-                }}
-                defaultValue=""
+                onChange={(e) => pickSample(e.target.value)}
+                value={sampleId}
                 aria-label="Sample contract"
               >
                 <option value="" disabled>
@@ -346,7 +373,7 @@ export default function Home() {
           {res.notice && <p className="muted">{res.notice}</p>}
 
           <div className="card terms">
-            <p className="label">Key terms at a glance</p>
+            <h3 className="sub">Key terms at a glance</h3>
             {!terms && <p className="muted" style={{ margin: 0 }}>Pulling out dates, money and deadlines…</p>}
             {terms && termRows.length === 0 && <p className="muted" style={{ margin: 0 }}>No key terms found.</p>}
             {termRows.length > 0 && (
@@ -366,7 +393,7 @@ export default function Home() {
               {res.flags.length === 0 && (
                 <div className="card allgood">
                   <h3 style={{ marginTop: 0 }}>Nothing from our list of 24 known problems.</h3>
-                  <p className="muted">That doesn&apos;t make every clause fair. Ask Klausel about anything you&apos;re unsure of.</p>
+                  <p className="muted">That doesn’t make every clause fair. Ask Klausel about anything you’re unsure of.</p>
                 </div>
               )}
               {res.flags.map((f, i) => (
@@ -464,7 +491,7 @@ export default function Home() {
               {panel === "letter" && (
                 <div>
                   {res.flags.length === 0 ? (
-                    <p className="muted">No red flags, so there&apos;s nothing to ask them to change.</p>
+                    <p className="muted">No red flags, so there’s nothing to ask them to change.</p>
                   ) : (
                     <>
                       <div className="seg" role="group" aria-label="Signed already?">
@@ -529,7 +556,7 @@ export default function Home() {
       <p className="note">
         Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 24 known problems, each
         backed by a statute or court ruling, and only when it can quote the clause word for word. Before you act, check with
-        a tenants&apos; association (Mieterverein), a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
+        a tenants’ association (Mieterverein), a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
         <br />
         Built by Abdul Muhaimin Khan for Accel AI Innovate Berlin.
       </p>
