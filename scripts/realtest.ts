@@ -29,9 +29,11 @@ async function pool<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Promise
   return out;
 }
 
-const configs = process.argv.slice(2).length ? process.argv.slice(2) : ["nemotron", "claude-direct"];
+const configs = process.argv.slice(2).flatMap((a) => a.split(",")).filter(Boolean);
+if (!configs.length) configs.push("nemotron", "claude-direct");
 const report: Record<string, unknown> = { date: new Date().toISOString(), templates: templates.map((t) => t.name), courtClauses: court.length, runs: {} };
 
+async function main() {
 for (const name of configs) {
   const cfg = CONFIGS[name];
   const run = (text: string, type: ContractType) => checkContract({ text, checker: cfg.checker, mode: cfg.mode, type });
@@ -76,3 +78,5 @@ for (const name of configs) {
 
 fs.writeFileSync(path.join(process.cwd(), "data", "real-results.json"), JSON.stringify(report, null, 2));
 console.log("wrote data/real-results.json");
+}
+main();
