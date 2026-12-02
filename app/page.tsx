@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { readPdf } from "@/lib/pdf";
 import { contractName, saveToLibrary } from "@/lib/ui";
 
 type ContractType = "rental" | "employment" | "subscription";
@@ -79,6 +80,7 @@ export default function Home() {
   const [samples, setSamples] = useState<Sample[]>([]);
   const [sampleId, setSampleId] = useState("");
   const [calBusy, setCalBusy] = useState(false);
+  const [fileNote, setFileNote] = useState("");
   const [calErr, setCalErr] = useState("");
   const formRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -293,25 +295,46 @@ export default function Home() {
         <div className="seg" role="group" aria-label="Input">
           {(["sample", "photo", "text"] as const).map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t === "photo" ? "Photo of pages" : t === "text" ? "Paste text" : "Try a sample"}
+              {t === "photo" ? "Photo or PDF" : t === "text" ? "Paste text" : "Try a sample"}
             </button>
           ))}
         </div>
 
         {tab === "photo" && (
           <label className="drop">
-            <strong>Take a photo or choose up to 6 pages</strong>
-            JPG or PNG. Straight from your phone camera works.
+            <strong>Take a photo, or choose pages or a PDF</strong>
+            JPG, PNG or PDF, up to 6 pages. Straight from your phone camera works.
             <div>
               <input
                 type="file"
-                accept="image/*"
-                capture="environment"
+                accept="image/*,application/pdf"
                 multiple
+                aria-label="Contract photos or PDF"
                 style={{ marginTop: 12 }}
                 onChange={async (e) => {
-                  const files = Array.from(e.target.files ?? []).slice(0, 6);
-                  setImages(await Promise.all(files.map(toDataUrl)));
+                  const files = Array.from(e.target.files ?? []);
+                  setFileNote("");
+                  setErr("");
+                  const pdf = files.find((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+                  if (pdf) {
+                    setFileNote("Opening the PDF…");
+                    try {
+                      const r = await readPdf(pdf);
+                      if (r.text) {
+                        setTab("text");
+                        setText(r.text);
+                        setFileNote(`Took the text from your PDF (${r.pages} page${r.pages > 1 ? "s" : ""}). Check it below, then press Check contract.`);
+                      } else {
+                        setImages(r.images);
+                        setFileNote(`Your PDF looks scanned, so Nemotron will read its ${r.images.length} page image${r.images.length > 1 ? "s" : ""}.${r.pages > 6 ? " Only the first 6 pages are used." : ""}`);
+                      }
+                    } catch {
+                      setFileNote("");
+                      setErr("Couldn’t open that PDF. If it’s password-protected, save it without a password or take photos instead.");
+                    }
+                    return;
+                  }
+                  setImages(await Promise.all(files.slice(0, 6).map(toDataUrl)));
                 }}
               />
             </div>
@@ -340,6 +363,8 @@ export default function Home() {
             )}
           </label>
         )}
+
+        {fileNote && <p className="muted" aria-live="polite">{fileNote}</p>}
 
         {tab === "text" && (
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="§ 1 Mietsache …" aria-label="Contract text" />
