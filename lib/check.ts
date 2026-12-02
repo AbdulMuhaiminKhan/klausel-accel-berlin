@@ -5,7 +5,7 @@
 //   4. check  - the model matches clauses to the fixed red-flag catalog and quotes them
 //   5. verify - flags whose quote is not in the clause, or whose id is unknown, are dropped
 import { BY_ID, CATALOG, type ContractType } from "./catalog";
-import { complete, cost, hasTokenFactory, MODELS, type ModelRef, parseJson, type Usage } from "./llm";
+import { complete, cost, fallbackModel, hasTokenFactory, MODELS, type ModelRef, parseJson, type Usage } from "./llm";
 
 export type Clause = { id: string; text: string };
 export type Flag = { clause: string; flag: string | null; quote: string; note?: string };
@@ -29,9 +29,13 @@ export function maskPii(text: string): string {
 
 export function detectType(text: string): ContractType {
   const t = text.toLowerCase();
-  const rental = (t.match(/miet|vermiet|wohnung|kaution/g) ?? []).length;
-  const job = (t.match(/arbeit|gehalt|urlaub|probezeit|vergütung/g) ?? []).length;
-  return rental >= job ? "rental" : "employment";
+  const count = (re: RegExp) => (t.match(re) ?? []).length;
+  const scores: [ContractType, number][] = [
+    ["rental", count(/miet|vermiet|wohnung|kaution|nebenkosten/g)],
+    ["employment", count(/arbeitnehmer|arbeitgeber|gehalt|urlaub|probezeit|vergütung/g)],
+    ["subscription", count(/mitglied|laufzeit|abo|tarif|vertragslaufzeit|fitness|mobilfunk|kündigungsfrist|monatsbeitrag/g)],
+  ];
+  return scores.sort((a, b) => b[1] - a[1])[0][0];
 }
 
 export function splitClauses(text: string): Clause[] {
@@ -74,11 +78,17 @@ export function locateQuote(quote: string, clauses: Clause[], preferred?: string
 
 // ---- prompts ----------------------------------------------------------------
 
+const TYPE_DESC: Record<ContractType, string> = {
+  rental: "residential rental contract (Mietvertrag)",
+  employment: "employment contract (Arbeitsvertrag)",
+  subscription: "consumer subscription contract (gym, mobile, internet or streaming)",
+};
+
 export function catalogPrompt(type: ContractType): string {
   const rules = CATALOG.filter((f) => f.type === type)
     .map((f) => `- ${f.id}: FLAG IF ${f.detect} DO NOT FLAG: ${f.notFlag}`)
     .join("\n");
-  return `You review a German ${type === "rental" ? "residential rental contract (Mietvertrag)" : "employment contract (Arbeitsvertrag)"} for clauses that are likely invalid under German law.
+  return `You review a German ${TYPE_DESC[type]} for clauses that are likely invalid under German law.
 
 You may only use these red-flag ids:
 ${rules}
@@ -107,6 +117,7 @@ export async function checkContract(input: {
   images?: string[];
   checker?: ModelRef;
   mode?: Mode;
+  type?: ContractType;
 }): Promise<CheckResult> {
   const t0 = Date.now();
   const steps: CheckResult["steps"] = [];
@@ -114,7 +125,7 @@ export async function checkContract(input: {
   const mode = input.mode ?? "catalog";
 
   // Until a Token Factory key is set, photos are read by the baseline model.
-  const reader = hasTokenFactory() ? MODELS.reader : MODELS.baseline;
+  const reader = hasTokenFactory() ? MODELS.reader : fallbackModel();
   let text = input.text ?? "";
   if (input.images?.length) {
     const pages = await Promise.all(
@@ -130,7 +141,7 @@ export async function checkContract(input: {
   }
 
   const masked = maskPii(text);
-  const type = detectType(masked);
+  const type = input.type ?? detectType(masked);
   const clauses = splitClauses(masked);
   const numbered = clauses.map((c) => `[${c.id}] ${c.text}`).join("\n\n");
 

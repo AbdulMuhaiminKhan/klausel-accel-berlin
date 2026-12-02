@@ -2,7 +2,13 @@
 // ids from this list, so every flag maps to a known rule and a legal source.
 // This is orientation, not legal advice: the app always says so.
 
-export type ContractType = "rental" | "employment";
+export type ContractType = "rental" | "employment" | "subscription";
+
+export const TYPE_NAMES: Record<ContractType, string> = {
+  rental: "Rental contract (Mietvertrag)",
+  employment: "Employment contract (Arbeitsvertrag)",
+  subscription: "Subscription (gym, mobile, internet, streaming)",
+};
 
 export type RedFlag = {
   id: string;
@@ -216,6 +222,73 @@ export const CATALOG: RedFlag[] = [
     why: "Pay secrecy clauses are likely void and conflict with pay transparency rules.",
     law: "§ 307 BGB; LAG Mecklenburg-Vorpommern 2 Sa 237/09; EntgTranspG",
     ask: "Delete the pay secrecy clause.",
+  },
+  // ---- subscriptions (consumer contracts: gym, mobile, internet, streaming) ----
+  {
+    id: "sub_initial_term_over_24",
+    type: "subscription",
+    title: "Minimum term longer than two years",
+    severity: "high",
+    detect: "Initial minimum term (Mindestlaufzeit, Erstlaufzeit) of more than 24 months.",
+    notFlag: "Minimum term of 24 months or less.",
+    why: "Consumer subscriptions may bind you for at most two years at the start.",
+    law: "§ 309 Nr. 9a BGB; § 56 Abs. 1 TKG",
+    ask: "Shorten the minimum term to at most 24 months, or ask for the 12-month option.",
+  },
+  {
+    id: "sub_auto_renew_fixed",
+    type: "subscription",
+    title: "Renews automatically for another fixed period",
+    severity: "high",
+    detect: "After the minimum term the contract renews automatically for another fixed period (for example 6 or 12 months) instead of running on with monthly notice.",
+    notFlag: "After the minimum term it continues indefinitely and can be cancelled with one month's notice at any time.",
+    why: "Since March 2022, a consumer contract that renews tacitly must continue indefinitely and be cancellable with one month's notice.",
+    law: "§ 309 Nr. 9b BGB; § 56 Abs. 3 TKG",
+    ask: "Change it to: continues indefinitely, cancellable at any time with one month's notice.",
+  },
+  {
+    id: "sub_notice_over_1_month",
+    type: "subscription",
+    title: "Notice period longer than one month",
+    severity: "medium",
+    detect: "You must cancel more than one month before the end of the minimum term or of a renewal period (for example three months before).",
+    notFlag: "Notice period of one month or less.",
+    why: "For contracts concluded since March 2022 the notice period before the end of the term may be at most one month.",
+    law: "§ 309 Nr. 9c BGB",
+    ask: "Set the notice period to at most one month.",
+  },
+  {
+    id: "sub_strict_form",
+    type: "subscription",
+    title: "Cancellation only by registered letter or signed paper",
+    severity: "medium",
+    detect: "Cancellation is only valid by registered letter (Einschreiben), signed letter (Schriftform) or in person, not by e-mail or text form.",
+    notFlag: "Cancellation in text form, for example by e-mail, or through an online cancellation button.",
+    why: "Consumer contracts may not require a stricter form than text form for cancelling. Online contracts also need a cancellation button.",
+    law: "§ 309 Nr. 13 BGB; § 312k BGB",
+    ask: "Allow cancellation by e-mail (text form).",
+  },
+  {
+    id: "sub_no_extraordinary_exit",
+    type: "subscription",
+    title: "No early exit even for serious reasons",
+    severity: "medium",
+    detect: "Extraordinary termination is excluded entirely, for example even for long illness, or fees stay due without any exception.",
+    notFlag: "Extraordinary termination for an important reason is possible, possibly with proof such as a doctor's note.",
+    why: "The right to end a long-term contract for an important reason, such as an illness that makes using it impossible, cannot be excluded.",
+    law: "§ 314 BGB; § 307 BGB",
+    ask: "Delete the exclusion; add that a doctor's note is enough for extraordinary termination.",
+  },
+  {
+    id: "sub_unilateral_price_change",
+    type: "subscription",
+    title: "Provider may raise the price at will",
+    severity: "medium",
+    detect: "The provider may raise prices or change the service at its discretion, without a clear reason and without giving you a right to cancel.",
+    notFlag: "Price changes only for stated cost reasons, announced in advance, with a special right to cancel.",
+    why: "One-sided price-change clauses without clear limits and without a right to cancel unfairly disadvantage the customer and are void.",
+    law: "§ 307 BGB; § 57 TKG",
+    ask: "Add a right to cancel when the price rises, and limit increases to stated cost changes.",
   },
 ];
 

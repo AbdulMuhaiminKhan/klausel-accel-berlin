@@ -103,7 +103,7 @@ export default function Eval() {
 
   return (
     <main>
-      <h1>How we measured</h1>
+      <h1 className="page">How we measured</h1>
       <p className="lede">
         30 labelled German contracts (15 rental, 15 employment) with 2 to 4 invalid clauses each, plus legal
         &quot;trap&quot; clauses that look suspicious but are fine, such as a deposit of exactly three months. A good checker
