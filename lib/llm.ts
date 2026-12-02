@@ -1,0 +1,125 @@
+// Model calls. Open models run on Nebius Token Factory (OpenAI-compatible API).
+// Claude is only used as the closed-model baseline in the comparison.
+import Anthropic from "@anthropic-ai/sdk";
+
+export type Usage = { inputTokens: number; outputTokens: number };
+export type LlmResult = { text: string; usage: Usage; ms: number; model: string };
+
+export type ModelRef = {
+  provider: "tokenfactory" | "anthropic";
+  model: string;
+  priceIn: number; // USD per 1M input tokens
+  priceOut: number; // USD per 1M output tokens
+};
+
+const num = (v: string | undefined, d: number) => (v ? Number(v) : d);
+
+// Model ids are set by environment so they can match the live Token Factory list.
+export const MODELS = {
+  reader: {
+    provider: "tokenfactory",
+    model: process.env.TF_VISION_MODEL || "nvidia/Nemotron-3.5-Super-VL",
+    priceIn: num(process.env.TF_VISION_PRICE_IN, 0.2),
+    priceOut: num(process.env.TF_VISION_PRICE_OUT, 0.6),
+  },
+  checker: {
+    provider: "tokenfactory",
+    model: process.env.TF_CHECK_MODEL || process.env.TF_VISION_MODEL || "nvidia/Nemotron-3.5-Super-VL",
+    priceIn: num(process.env.TF_CHECK_PRICE_IN, 0.2),
+    priceOut: num(process.env.TF_CHECK_PRICE_OUT, 0.6),
+  },
+  alt: {
+    provider: "tokenfactory",
+    model: process.env.TF_ALT_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash",
+    priceIn: num(process.env.TF_ALT_PRICE_IN, 0.1),
+    priceOut: num(process.env.TF_ALT_PRICE_OUT, 0.4),
+  },
+  baseline: {
+    provider: "anthropic",
+    model: process.env.BASELINE_MODEL || "claude-opus-5-5",
+    priceIn: num(process.env.BASELINE_PRICE_IN, 4),
+    priceOut: num(process.env.BASELINE_PRICE_OUT, 20),
+  },
+} satisfies Record<string, ModelRef>;
+
+export const cost = (m: ModelRef, u: Usage) =>
+  (u.inputTokens * m.priceIn + u.outputTokens * m.priceOut) / 1_000_000;
+
+type Part = { type: "text"; text: string } | { type: "image"; dataUrl: string };
+
+export async function complete(
+  m: ModelRef,
+  system: string,
+  parts: Part[],
+  opts: { json?: boolean; maxTokens?: number } = {},
+): Promise<LlmResult> {
+  const t0 = Date.now();
+  if (m.provider === "anthropic") return { ...(await anthropicCall(m, system, parts, opts)), ms: Date.now() - t0 };
+
+  const key = process.env.TF_API_KEY || process.env.NEBIUS_API_KEY;
+  if (!key) throw new Error("TF_API_KEY is not set");
+  const base = (process.env.TF_BASE_URL || "https://api.tokenfactory.nebius.com/v1").replace(/\/$/, "");
+  const content = parts.map((p) =>
+    p.type === "text" ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.dataUrl } },
+  );
+  const body: Record<string, unknown> = {
+    model: m.model,
+    temperature: 0,
+    max_tokens: opts.maxTokens ?? 4000,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content },
+    ],
+  };
+  if (opts.json) body.response_format = { type: "json_object" };
+  const res = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Token Factory ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  return {
+    text: data.choices?.[0]?.message?.content ?? "",
+    usage: { inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 },
+    ms: Date.now() - t0,
+    model: m.model,
+  };
+}
+
+async function anthropicCall(
+  m: ModelRef,
+  system: string,
+  parts: Part[],
+  opts: { maxTokens?: number },
+): Promise<Omit<LlmResult, "ms">> {
+  const client = new Anthropic();
+  const content: Anthropic.ContentBlockParam[] = parts.map((p) => {
+    if (p.type === "text") return { type: "text", text: p.text };
+    const [, mediaType, data] = p.dataUrl.match(/^data:(image\/\w+);base64,(.*)$/) ?? [];
+    return {
+      type: "image",
+      source: { type: "base64", media_type: mediaType as "image/png", data },
+    };
+  });
+  const msg = await client.messages.create({
+    model: m.model,
+    max_tokens: opts.maxTokens ?? 8000,
+    system,
+    output_config: { effort: "medium" },
+    messages: [{ role: "user", content }],
+  } as Anthropic.MessageCreateParamsNonStreaming);
+  const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  return {
+    text,
+    usage: { inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens },
+    model: m.model,
+  };
+}
+
+export function parseJson<T>(text: string): T {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  return JSON.parse(start >= 0 ? cleaned.slice(start, end + 1) : cleaned) as T;
+}
