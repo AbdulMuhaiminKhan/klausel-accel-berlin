@@ -30,6 +30,7 @@ export async function readPdf(file: File): Promise<{ text: string; images: strin
   const text = texts
     .join("\n\n")
     .replace(/[ \t]+\n/g, "\n")
+    .replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2") // "Schönheits-⏎reparaturen" → one word
     .replace(/([^\n])\n(?!\n|§|\s*\d+\.\s|\s*\(\d+\))/g, "$1 ")
     .trim();
   // Enough real text on the pages: use it. Otherwise treat the PDF as a scan.

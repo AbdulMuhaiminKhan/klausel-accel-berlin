@@ -68,12 +68,15 @@ const norm = (s: string) =>
     .replace(/[^\p{L}\p{N}%€§]+/gu, " ")
     .trim();
 
+// Whitespace is ignored when matching, so a quote still matches text where a PDF or photo
+// broke a word across lines ("Schön heitsreparaturen"). Every other character must match.
 export function locateQuote(quote: string, clauses: Clause[], preferred?: string): string | null {
-  const q = norm(quote);
+  const squash = (t: string) => norm(t).replace(/\s+/g, "");
+  const q = squash(quote);
   if (q.length < 8) return null;
   const pref = clauses.find((c) => c.id === preferred);
-  if (pref && norm(pref.text).includes(q)) return pref.id;
-  return clauses.find((c) => norm(c.text).includes(q))?.id ?? null;
+  if (pref && squash(pref.text).includes(q)) return pref.id;
+  return clauses.find((c) => squash(c.text).includes(q))?.id ?? null;
 }
 
 // ---- prompts ----------------------------------------------------------------
