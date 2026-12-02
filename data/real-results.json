@@ -1,0 +1,773 @@
+{
+  "date": "2026-12-02T11:58:54.980Z",
+  "templates": [
+    "employment-ihk",
+    "rental-haufe",
+    "rental-hausundgrund",
+    "rental-oerag",
+    "rental-vwe"
+  ],
+  "courtClauses": 26,
+  "runs": {
+    "nemotron": {
+      "summary": {
+        "templateFlags": 0,
+        "invalidCaught": "10/17",
+        "validFlagged": "2/8",
+        "errors": 1,
+        "usd": 0.17946150000000005
+      },
+      "partA": [
+        {
+          "template": "employment-ihk",
+          "clauses": 49,
+          "flags": [],
+          "ms": 4306,
+          "usd": 0.002655
+        },
+        {
+          "template": "rental-haufe",
+          "clauses": 181,
+          "flags": [],
+          "ms": 9309,
+          "usd": 0.007254299999999999
+        },
+        {
+          "template": "rental-hausundgrund",
+          "clauses": 162,
+          "flags": [],
+          "ms": 7957,
+          "usd": 0.0112341
+        },
+        {
+          "template": "rental-oerag",
+          "clauses": 146,
+          "flags": [],
+          "ms": 3990,
+          "usd": 0.0046941
+        },
+        {
+          "template": "rental-vwe",
+          "clauses": 84,
+          "flags": [],
+          "ms": 5217,
+          "usd": 0.0033956999999999998
+        }
+      ],
+      "partB": [
+        {
+          "source": "BGH, 20.03.2013, VIII ZR 168/12",
+          "valid": false,
+          "expected": "pets_total_ban",
+          "flagged": false,
+          "ids": [],
+          "ms": 16775,
+          "usd": 0.0110676
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
+          "valid": false,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 8415,
+          "usd": 0.0101616
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
+          "valid": false,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 4915,
+          "usd": 0.005115
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 242/13 (Quotenabgeltungsklausel; Ausschnitt aus § 8 Nr. 3)",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": false,
+          "ids": [],
+          "ms": 10207,
+          "usd": 0.0044499
+        },
+        {
+          "source": "BGH, 12.09.2007, VIII ZR 316/06",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": true,
+          "ids": [
+            "decoration_on_move_out"
+          ],
+          "ms": 8582,
+          "usd": 0.006637199999999999
+        },
+        {
+          "source": "BGH, 27.05.2009, VIII ZR 302/07",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": true,
+          "ids": [
+            "decoration_on_move_out"
+          ],
+          "ms": 10185,
+          "usd": 0.010224299999999999
+        },
+        {
+          "source": "BGH, 05.04.2006, VIII ZR 106/05 (§ 8 Nr. 2, starrer Fristenplan)",
+          "valid": false,
+          "expected": "decoration_fixed_schedule",
+          "flagged": true,
+          "ids": [
+            "decoration_fixed_schedule"
+          ],
+          "ms": 5449,
+          "usd": 0.005606399999999999
+        },
+        {
+          "source": "BGH, 13.01.2010, VIII ZR 48/09 (§ 13 Nr. 1, Ausschnitt; Klausel insgesamt unwirksam)",
+          "valid": false,
+          "expected": "decoration_fixed_schedule",
+          "flagged": false,
+          "ids": [],
+          "ms": 18464,
+          "usd": 0.0060672
+        },
+        {
+          "source": "BGH, 25.06.2003, VIII ZR 344/02",
+          "valid": false,
+          "expected": "deposit_lump_sum",
+          "flagged": true,
+          "ids": [
+            "deposit_lump_sum"
+          ],
+          "ms": 9324,
+          "usd": 0.0078591
+        },
+        {
+          "source": "BGH, 30.06.2004, VIII ZR 243/03 (zusätzliche Sicherheit neben Kaution von DM 1.470 in Höhe von drei Monatsmieten)",
+          "valid": false,
+          "expected": "deposit_over_3",
+          "flagged": false,
+          "ids": [],
+          "ms": 12196,
+          "usd": 0.0113298
+        },
+        {
+          "source": "BGH, 13.07.2005, VIII ZR 351/04",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            "decoration_fixed_schedule"
+          ],
+          "ms": 7849,
+          "usd": 0.005721899999999999
+        },
+        {
+          "source": "BGH, 23.11.2011, VIII ZR 120/11",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 10198,
+          "usd": 0.0039663
+        },
+        {
+          "source": "BGH, 07.11.2012, VIII ZR 119/12",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 14275,
+          "usd": 0.0079635
+        },
+        {
+          "source": "BGH, 10.02.2016, VIII ZR 137/15",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 8282,
+          "usd": 0.0097179
+        },
+        {
+          "source": "BGH, 20.09.2006, VIII ZR 103/06",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 5099,
+          "usd": 0.0044985
+        },
+        {
+          "source": "BGH, 23.11.2005, VIII ZR 154/04",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 10901,
+          "usd": 0.0043341000000000005
+        },
+        {
+          "source": "BAG, 01.09.2010, 5 AZR 517/09",
+          "valid": false,
+          "expected": "overtime_all_included",
+          "flagged": true,
+          "ids": [
+            "overtime_all_included"
+          ],
+          "ms": 3870,
+          "usd": 0.0021324
+        },
+        {
+          "source": "BAG, 28.09.2005, 5 AZR 52/05",
+          "valid": false,
+          "expected": "cutoff_under_3_months",
+          "flagged": true,
+          "ids": [
+            "cutoff_under_3_months"
+          ],
+          "ms": 6494,
+          "usd": 0.0030483000000000003
+        },
+        {
+          "source": "BAG, 22.02.2012, 5 AZR 765/10",
+          "valid": false,
+          "expected": "cutoff_under_3_months",
+          "flagged": true,
+          "ids": [
+            "cutoff_under_3_months"
+          ],
+          "ms": 5065,
+          "usd": 0.0024219
+        },
+        {
+          "source": "BAG, 22.02.2012, 5 AZR 765/10",
+          "valid": false,
+          "expected": "overtime_all_included",
+          "flagged": true,
+          "ids": [
+            "overtime_all_included"
+          ],
+          "ms": 6865,
+          "usd": 0.0029469
+        },
+        {
+          "source": "BAG, 11.04.2006, 9 AZR 610/05",
+          "valid": false,
+          "expected": "training_repay_any_exit",
+          "flagged": true,
+          "ids": [
+            "training_repay_any_exit"
+          ],
+          "ms": 8219,
+          "usd": 0.0033885
+        },
+        {
+          "source": "BAG, 01.03.2022, 9 AZR 260/21",
+          "valid": false,
+          "expected": "training_repay_any_exit",
+          "flagged": false,
+          "ids": [],
+          "ms": 12185,
+          "usd": 0.004488600000000001
+        },
+        {
+          "source": "BAG, 07.07.2015, 10 AZR 260/14",
+          "valid": false,
+          "expected": "noncompete_unpaid",
+          "flagged": true,
+          "ids": [
+            "noncompete_unpaid"
+          ],
+          "ms": 8437,
+          "usd": 0.0034299
+        },
+        {
+          "source": "BAG, 12.03.2008, 10 AZR 152/07 (erste Stufe wirksam)",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            "cutoff_under_3_months"
+          ],
+          "ms": 17433,
+          "usd": 0.0060996
+        },
+        {
+          "source": "BAG, 19.01.2011, 3 AZR 621/08",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 24840,
+          "usd": 0.007551899999999999
+        },
+        {
+          "source": "BGH, 08.02.2012, XII ZR 42/10",
+          "error": "no subscription template"
+        }
+      ]
+    },
+    "claude-direct": {
+      "summary": {
+        "templateFlags": 28,
+        "invalidCaught": "14/17",
+        "validFlagged": "5/8",
+        "errors": 1,
+        "usd": 4.305772
+      },
+      "partA": [
+        {
+          "template": "employment-ihk",
+          "clauses": 49,
+          "flags": [
+            {
+              "flag": null,
+              "quote": "Soweit eine zusätzliche Leistung vom Arbeitgeber gewährt wird, ist diese freiwillig und kann mit einer Frist von einem Monat bei Vorliegen eines sachlichen Grundes",
+              "note": "The clause calls the same benefit both 'voluntary' (no entitlement) and 'revocable' (which presupposes an entitlement); the BAG holds this combination contradictory and intransparent, so the reservation is void."
+            },
+            {
+              "flag": null,
+              "quote": "Voraussetzung für die Gewährung einer Gratifikation ist stets, dass das Arbeitsverhältnis am Auszahlungstag weder beendet noch gekündigt ist.",
+              "note": "The cut-off clause cancels the bonus even after an employer's dismissal and does not distinguish bonuses that partly pay for work already performed, which unreasonably disadvantages the employee."
+            },
+            {
+              "flag": null,
+              "quote": "Der Arbeitgeber ist berechtigt, den Arbeitnehmer bis zur Beendigung des Arbeitsverhältnisses freizustellen.",
+              "note": "An unconditional right to put the employee on garden leave, without any legitimate interest required, overrides the employee's right to actually be employed and is therefore an unreasonable disadvantage."
+            },
+            {
+              "flag": null,
+              "quote": "Änderungen, Ergänzungen und Nebenabreden bedürfen der Schriftform; dies gilt auch für die Aufhebung der Schriftform selbst.",
+              "note": "This double written-form clause misleadingly suggests that oral individual agreements are invalid, although individual agreements take precedence; the BAG treats such clauses as void in standard employment contracts."
+            }
+          ],
+          "ms": 27801,
+          "usd": 0.08592
+        },
+        {
+          "template": "rental-haufe",
+          "clauses": 181,
+          "flags": [
+            {
+              "flag": null,
+              "quote": "Bei Vorliegen sachlicher Gründe kann nach billigem Ermessen die Wirtschaftseinheit als Umlegungsmaßstab durch Erklärung in Textform an den Mieter mit Wirkung für den nächsten Abrechnungszeitraum geändert werden.",
+              "note": "The law allows the landlord to change the cost allocation key alone only to switch to consumption-based billing, so a general right to redefine the billing unit likely unreasonably disadvantages the tenant."
+            },
+            {
+              "flag": null,
+              "quote": "Der Mieter ist für den Umfang der im Laufe der Mietzeit ausgeführten Schönheitsreparaturen beweispflichtig.",
+              "note": "This standard-form clause shifts the burden of proof onto the tenant, which is prohibited in general terms and conditions."
+            },
+            {
+              "flag": null,
+              "quote": "auch solche Betriebskosten gem. § 27 der Zweiten Berechnungsverordnung i. V. m. der Betriebskosten­verordnung* nach billigem Ermessen auf den Mieter umzulegen und mit diesem abzurechnen, die derzeit nicht anfallen",
+              "note": "Passing on as-yet-unknown future cost types, including ones the legislature may introduce later, at the landlord's discretion is not transparent and allows charges beyond the agreed cost types."
+            },
+            {
+              "flag": null,
+              "quote": "Der Mieter hat ggf. ein Konto bei einem Geldinstitut anzulegen und für die erforderliche Deckung des Kontos in Höhe der monatlich zu leistenden laufenden Zahlungen zu sorgen.",
+              "note": "Requiring the tenant to open a bank account, combined with allowing the direct-debit mandate to be revoked only for an important reason, arguably goes beyond a permissible direct-debit clause."
+            },
+            {
+              "flag": null,
+              "quote": "sind vom Mieter nach den Bestimmungen der Hausordnung in der jeweils geltenden Fassung zu reinigen",
+              "note": "The dynamic reference to the house rules as amended lets the landlord expand the tenant's cleaning duties alone, which is not transparent and works against the tenant."
+            },
+            {
+              "flag": null,
+              "quote": "Die Schneebeseitigung und das Streuen bei Glatteis sind vom Mieter nach den Bestimmungen der Hausordnung in der jeweils geltenden Fassung",
+              "note": "Imposing winter-service duties by reference to house rules the landlord can change later allows unilateral expansion of the tenant's duties."
+            },
+            {
+              "flag": null,
+              "quote": "ist der Vermieter bei Abwesenheit des Mieters berechtigt, die Mieträume auf Kosten des Mieters öffnen zu lassen, sofern die Schlüssel dem Vermieter nicht zur Verfügung stehen",
+              "note": "The tenant must pay for emergency openings regardless of fault, although such emergencies (for example a burst pipe) often fall within the landlord's sphere of responsibility, which unreasonably disadvantages the tenant."
+            },
+            {
+              "flag": null,
+              "quote": "anderenfalls ist der Vermieter berechtigt, auf Kosten des Mieters die Räume öffnen und neue Schlösser und Schlüssel anfertigen zu lassen, es sei denn, der Mieter macht glaubhaft, dass ein Missbrauch ausgeschlossen ist",
+              "note": "The tenant must pay for new locks without fault, and the burden of proof is shifted onto the tenant to show that misuse is impossible, which is not permitted in standard terms."
+            }
+          ],
+          "ms": 33735,
+          "usd": 0.164152
+        },
+        {
+          "template": "rental-hausundgrund",
+          "clauses": 162,
+          "flags": [
+            {
+              "flag": null,
+              "quote": "dass auf den zwischen ihnen geschlossenen Vertrag nicht Wohnungsmietrecht anzuwenden ist, sondern Gewerberaummietrecht mit u.a. der Möglichkeit, von § 580 a BGB abweichende Kündigungsfristen zu vereinbaren",
+              "note": "For leases with a public body to house people in urgent need of housing, key residential protections apply by law, including notice periods, termination protection and rent rules, and cannot be excluded."
+            },
+            {
+              "flag": null,
+              "quote": "Der Mieter übernimmt das Mietobjekt wie besichtigt und wie es steht und liegt. Der Vermieter schuldet keinerlei Maßnahmen vor Übergabe des Mietobjetes.",
+              "note": "A blanket standard-form exclusion of the landlord's duty to hand over the property in usable condition and of warranty rights unreasonably disadvantages the tenant."
+            },
+            {
+              "flag": null,
+              "quote": "Die Miete ist nicht festgeschrieben. Dies gilt auch für die Mietzeit ab Inkrafttreten der letzten Staffelmiete.",
+              "note": "Under a stepped rent, other rent increases are excluded during the term, and this open-ended reservation of rent changes is non-transparent."
+            },
+            {
+              "flag": null,
+              "quote": "Optiert der Vermieter erst nach Vertragsabschluss auf die Umsatzsteuer, ist er berechtigt, in gleicherweise wie zu Ziff. 1 Umsatzsteuer zu verlangen.",
+              "note": "This allows a unilateral 19% surcharge after signing, even though opting into VAT is not legally possible where the tenant uses the premises for VAT-exempt housing, and it surprises a tenant that cannot reclaim input tax."
+            },
+            {
+              "flag": null,
+              "quote": "Sonstige Kosten: Kosten der Verwaltung, für Sicherheitsdienste, Beiträge zu Werbegemeinschaften, Abgaben an Bündnisse für Innovation und Dienstleistung (BID/PACT o.ä.), Kosten des Gebäude-, Quartier- oder City-Managements",
+              "note": "Passing on undefined management, advertising and center-management costs is non-transparent and alien to housing use."
+            },
+            {
+              "flag": null,
+              "quote": "Auf Verlangen des Vermieters ist durch den Mieter ein SEPA-Lastschriftmandat für Forderungen gemäß § 7 zu erteilen. Ein Widerruf ist nur bei Vorlage eines wichtigen Grundes möglich.",
+              "note": "Restricting revocation of a direct debit mandate to cases of good cause unreasonably disadvantages the tenant."
+            },
+            {
+              "flag": null,
+              "quote": "so muss diese als selbstschuldnerische Bürgschaft auf erstes Anfordern abgegeben werden",
+              "note": "Requiring a guarantee payable on first demand in standard terms is considered an unreasonable disadvantage."
+            },
+            {
+              "flag": null,
+              "quote": "an den Mieter zurückzuzahlen bzw. zurückzugeben, sofern der Vermieter keine Gegenansprüche aus dem Mietvertrag geltend macht",
+              "note": "The landlord could withhold the deposit indefinitely simply by asserting counterclaims, without any time limit or need to prove them."
+            },
+            {
+              "flag": null,
+              "quote": "Rückwirkende Erhöhungen sind vom Mieter seit dem Zeitpunkt ihrer Entstehung zu tragen.",
+              "note": "Unlimited retroactive cost increases are non-transparent and deviate from the rule that increases apply only prospectively after a declaration."
+            },
+            {
+              "flag": null,
+              "quote": "Die Ersatzansprüche des Vermieters wegen Veränderungen oder Verschlechterungen der Mietsache verjähren in 12 Monaten.",
+              "note": "Doubling the statutory six-month limitation period for the landlord's damage claims in a standard-form clause unfairly disadvantages the tenant and is invalid."
+            },
+            {
+              "flag": null,
+              "quote": "Nebenabreden, Änderungen und Ergänzungen des Vertrages sind nur wirksam, wenn sie schriftlich vereinbart",
+              "note": "A simple written-form clause misleads the tenant into believing that oral individual agreements are void, although these take priority under the law."
+            },
+            {
+              "flag": null,
+              "quote": "verpflichten sich die Parteien gegenseitig, alle erforderlichen Erklärungen abzugeben und ggf. Handlungen vorzunehmen, die zur Heilung des Schriftformmangels erforderlich sind.",
+              "note": "A clause curing written-form defects undermines the protective purpose of § 550 BGB and the right to early termination, so it is invalid."
+            },
+            {
+              "flag": null,
+              "quote": "Dies gilt auch dann, wenn eine durch den Vermieter zur Treppenhausreinigung angestellte Person die Tätigkeit aufgibt und kein Ersatz beschafft werden kann.",
+              "note": "Shifting the stairwell cleaning back onto the tenant, even though the tenant pays for cleaning staff through the operating costs, is surprising and unreasonable."
+            },
+            {
+              "flag": null,
+              "quote": "Wannenbaden und Duschen soll mit Rücksicht auf die Hausbewohner nach 22 Uhr nicht erfolgen.",
+              "note": "Personal hygiene at night is part of normal residential use and cannot be restricted by the house rules."
+            },
+            {
+              "flag": null,
+              "quote": "Der Mieter ist damit einverstanden, dass Daten dieses Vertrages, die Lage, Art, Größe, Ausstattung, Beschaffenheit, Miethöhe und Nebenkosten der Wohnung betreffen, an Dritte",
+              "note": "Consent to data processing that is pre-formulated in the standard terms, not separated from them and partly against the tenant's interest (rent increases) is not freely given or transparent."
+            }
+          ],
+          "ms": 37328,
+          "usd": 0.30978
+        },
+        {
+          "template": "rental-oerag",
+          "clauses": 146,
+          "flags": [
+            {
+              "flag": null,
+              "quote": "Die vorstehenden Regelungen gelten auch gegenüber dem Vermieter bekannt gegebenen Mitgliedern der Wohngemeinschaft.",
+              "note": "This clause appears to extend joint and several liability (Gesamtschuld) and the rules on declarations to flatmates who merely were notified to the landlord and did not sign, which would be an ineffective agreement at the expense of third parties and is a surprising, non-transparent clause."
+            }
+          ],
+          "ms": 20677,
+          "usd": 0.12106800000000001
+        },
+        {
+          "template": "rental-vwe",
+          "clauses": 84,
+          "flags": [],
+          "ms": 35421,
+          "usd": 0.10594
+        }
+      ],
+      "partB": [
+        {
+          "source": "BGH, 20.03.2013, VIII ZR 168/12",
+          "valid": false,
+          "expected": "pets_total_ban",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 38133,
+          "usd": 0.16683199999999998
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
+          "valid": false,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 37857,
+          "usd": 0.332352
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
+          "valid": false,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 13765,
+          "usd": 0.092816
+        },
+        {
+          "source": "BGH, 18.03.2015, VIII ZR 242/13 (Quotenabgeltungsklausel; Ausschnitt aus § 8 Nr. 3)",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": false,
+          "ids": [],
+          "ms": 35633,
+          "usd": 0.107104
+        },
+        {
+          "source": "BGH, 12.09.2007, VIII ZR 316/06",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 30266,
+          "usd": 0.157776
+        },
+        {
+          "source": "BGH, 27.05.2009, VIII ZR 302/07",
+          "valid": false,
+          "expected": "decoration_on_move_out",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 36173,
+          "usd": 0.300508
+        },
+        {
+          "source": "BGH, 05.04.2006, VIII ZR 106/05 (§ 8 Nr. 2, starrer Fristenplan)",
+          "valid": false,
+          "expected": "decoration_fixed_schedule",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 12974,
+          "usd": 0.09664400000000001
+        },
+        {
+          "source": "BGH, 13.01.2010, VIII ZR 48/09 (§ 13 Nr. 1, Ausschnitt; Klausel insgesamt unwirksam)",
+          "valid": false,
+          "expected": "decoration_fixed_schedule",
+          "flagged": false,
+          "ids": [],
+          "ms": 34193,
+          "usd": 0.106564
+        },
+        {
+          "source": "BGH, 25.06.2003, VIII ZR 344/02",
+          "valid": false,
+          "expected": "deposit_lump_sum",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 30686,
+          "usd": 0.159768
+        },
+        {
+          "source": "BGH, 30.06.2004, VIII ZR 243/03 (zusätzliche Sicherheit neben Kaution von DM 1.470 in Höhe von drei Monatsmieten)",
+          "valid": false,
+          "expected": "deposit_over_3",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 37641,
+          "usd": 0.310388
+        },
+        {
+          "source": "BGH, 13.07.2005, VIII ZR 351/04",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 16207,
+          "usd": 0.10622399999999999
+        },
+        {
+          "source": "BGH, 23.11.2011, VIII ZR 120/11",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 36959,
+          "usd": 0.106544
+        },
+        {
+          "source": "BGH, 07.11.2012, VIII ZR 119/12",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 30172,
+          "usd": 0.1557
+        },
+        {
+          "source": "BGH, 10.02.2016, VIII ZR 137/15",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 35324,
+          "usd": 0.306988
+        },
+        {
+          "source": "BGH, 20.09.2006, VIII ZR 103/06",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 16430,
+          "usd": 0.10636799999999999
+        },
+        {
+          "source": "BGH, 23.11.2005, VIII ZR 154/04",
+          "valid": true,
+          "expected": null,
+          "flagged": false,
+          "ids": [],
+          "ms": 36037,
+          "usd": 0.106248
+        },
+        {
+          "source": "BAG, 01.09.2010, 5 AZR 517/09",
+          "valid": false,
+          "expected": "overtime_all_included",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 26120,
+          "usd": 0.085652
+        },
+        {
+          "source": "BAG, 28.09.2005, 5 AZR 52/05",
+          "valid": false,
+          "expected": "cutoff_under_3_months",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 25872,
+          "usd": 0.087116
+        },
+        {
+          "source": "BAG, 22.02.2012, 5 AZR 765/10",
+          "valid": false,
+          "expected": "cutoff_under_3_months",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 30116,
+          "usd": 0.09736
+        },
+        {
+          "source": "BAG, 22.02.2012, 5 AZR 765/10",
+          "valid": false,
+          "expected": "overtime_all_included",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 22188,
+          "usd": 0.074616
+        },
+        {
+          "source": "BAG, 11.04.2006, 9 AZR 610/05",
+          "valid": false,
+          "expected": "training_repay_any_exit",
+          "flagged": false,
+          "ids": [],
+          "ms": 34953,
+          "usd": 0.107956
+        },
+        {
+          "source": "BAG, 01.03.2022, 9 AZR 260/21",
+          "valid": false,
+          "expected": "training_repay_any_exit",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 26637,
+          "usd": 0.085388
+        },
+        {
+          "source": "BAG, 07.07.2015, 10 AZR 260/14",
+          "valid": false,
+          "expected": "noncompete_unpaid",
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 23713,
+          "usd": 0.08298
+        },
+        {
+          "source": "BAG, 12.03.2008, 10 AZR 152/07 (erste Stufe wirksam)",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 27545,
+          "usd": 0.088916
+        },
+        {
+          "source": "BAG, 19.01.2011, 3 AZR 621/08",
+          "valid": true,
+          "expected": null,
+          "flagged": true,
+          "ids": [
+            null
+          ],
+          "ms": 29140,
+          "usd": 0.090104
+        },
+        {
+          "source": "BGH, 08.02.2012, XII ZR 42/10",
+          "error": "no subscription template"
+        }
+      ]
+    }
+  }
+}
