@@ -79,7 +79,8 @@ export async function complete(
   const body: Record<string, unknown> = {
     model: m.model,
     // OpenAI's reasoning models take max_completion_tokens and no temperature.
-    ...(isOpenAi ? { max_completion_tokens: (opts.maxTokens ?? 4000) * 4 } : { temperature: 0, max_tokens: opts.maxTokens ?? 4000 }),
+    // Nemotron may reason before answering, so it gets extra room too.
+    ...(isOpenAi ? { max_completion_tokens: (opts.maxTokens ?? 4000) * 4 } : { temperature: 0, max_tokens: (opts.maxTokens ?? 4000) * 3 }),
     messages: [
       { role: "system", content: system },
       { role: "user", content },
@@ -94,7 +95,7 @@ export async function complete(
   if (!res.ok) throw new Error(`${isOpenAi ? "OpenAI" : "Token Factory"} ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return {
-    text: data.choices?.[0]?.message?.content ?? "",
+    text: stripThinking(data.choices?.[0]?.message?.content ?? ""),
     usage: { inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 },
     ms: Date.now() - t0,
     model: m.model,
@@ -131,8 +132,28 @@ async function anthropicCall(
   };
 }
 
+// Some open models wrap their reasoning in <think> tags before the answer.
+function stripThinking(text: string) {
+  return text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/^[\s\S]*<\/think>/, "").trim();
+}
+
+// Calls the model for a JSON answer; if the answer is cut off or not valid JSON, tries once more with more room.
+export async function completeJson<T>(m: ModelRef, system: string, parts: Part[], maxTokens: number): Promise<{ out: T; res: LlmResult }> {
+  let res = await complete(m, system, parts, { json: true, maxTokens });
+  try {
+    return { out: parseJson<T>(res.text), res };
+  } catch {
+    res = await complete(m, system, parts, { json: true, maxTokens: maxTokens * 2 });
+    try {
+      return { out: parseJson<T>(res.text), res };
+    } catch {
+      throw new Error("The model's answer came back incomplete. Please try again.");
+    }
+  }
+}
+
 export function parseJson<T>(text: string): T {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  const cleaned = stripThinking(text).replace(/^```(?:json)?\s*|\s*```$/g, "");
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   return JSON.parse(start >= 0 ? cleaned.slice(start, end + 1) : cleaned) as T;

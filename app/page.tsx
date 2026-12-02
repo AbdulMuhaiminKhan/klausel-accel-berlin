@@ -95,6 +95,7 @@ export default function Home() {
   const [letterLang, setLetterLang] = useState<"german" | "english">("german");
   const [signed, setSigned] = useState<"before" | "after">("before");
   const [writing, setWriting] = useState(false);
+  const [letterErr, setLetterErr] = useState("");
   const resultsRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -218,10 +219,11 @@ export default function Home() {
     if (!res) return;
     setWriting(true);
     setLetter(null);
+    setLetterErr("");
     try {
       setLetter(await post("/api/letter", { ...ctx(res), stage: signed }));
     } catch (e) {
-      setErr((e as Error).message);
+      setLetterErr((e as Error).message);
     } finally {
       setWriting(false);
     }
@@ -550,6 +552,7 @@ export default function Home() {
                       <button className="btn" onClick={writeLetter} disabled={writing}>
                         {writing ? "Writing…" : letter ? "Write again" : "Write the letter"}
                       </button>
+                      {letterErr && <div className="err">{letterErr}</div>}
                       {letter && (
                         <div style={{ marginTop: 16 }}>
                           <div className="row" style={{ marginTop: 0, justifyContent: "space-between" }}>

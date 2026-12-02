@@ -2,7 +2,7 @@
 // asking for changes. It sees only the masked clauses and the verified flags.
 import { BY_ID, type ContractType, TYPE_NAMES } from "./catalog";
 import type { Clause } from "./check";
-import { complete, cost, fallbackModel, hasTokenFactory, MODELS, parseJson } from "./llm";
+import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, parseJson } from "./llm";
 
 export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackModel());
 
@@ -62,7 +62,7 @@ Answer with JSON only: {"subject":"...","german":"the full letter in German","en
 
 export async function letter(ctx: Ctx, stage: "before" | "after") {
   const m = helperModel();
-  const res = await complete(
+  const { out, res } = await completeJson<{ subject: string; german: string; english: string }>(
     m,
     LETTER_SYSTEM,
     [
@@ -71,9 +71,8 @@ export async function letter(ctx: Ctx, stage: "before" | "after") {
         text: `${context(ctx)}\n\nThe user has ${stage === "before" ? "NOT signed yet and asks for changes before signing" : "already signed and points out that these clauses are invalid"}. Address every red flag above, quote the clause briefly, name the legal source, and say what should replace it.`,
       },
     ],
-    { json: true, maxTokens: 3000 },
+    3000,
   );
-  const out = parseJson<{ subject: string; german: string; english: string }>(res.text);
   return { ...out, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
 }
 
@@ -88,8 +87,7 @@ type Term = { label: string; value: string; clause: string };
 
 export async function terms(ctx: Ctx) {
   const m = helperModel();
-  const res = await complete(m, TERMS_SYSTEM, [{ type: "text", text: context(ctx) }], { json: true, maxTokens: 1500 });
-  const out = parseJson<{ items?: Term[]; money?: Term[]; dates?: Term[] }>(res.text);
+  const { out, res } = await completeJson<{ items?: Term[]; money?: Term[]; dates?: Term[] }>(m, TERMS_SYSTEM, [{ type: "text", text: context(ctx) }], 1500);
   const byId = new Map(ctx.clauses.map((c) => [c.id, c.text]));
   // Keep an entry only if its clause exists and every number in it appears in that clause.
   const ok = (t: Term) => {
@@ -111,17 +109,11 @@ Give 3 to 6 differences that matter most (money, term, notice, risky clauses). V
 
 export async function compare(a: Ctx, b: Ctx) {
   const m = helperModel();
-  const res = await complete(
-    m,
-    COMPARE_SYSTEM,
-    [{ type: "text", text: `=== Contract A ===\n${context(a)}\n\n=== Contract B ===\n${context(b)}` }],
-    { json: true, maxTokens: 2000 },
-  );
-  const out = parseJson<{
+  const { out, res } = await completeJson<{
     winner: "A" | "B" | "tie";
     summary: string;
     differences: { topic: string; a: string; b: string; better: "A" | "B" | "same" }[];
-  }>(res.text);
+  }>(m, COMPARE_SYSTEM, [{ type: "text", text: `=== Contract A ===\n${context(a)}\n\n=== Contract B ===\n${context(b)}` }], 2000);
   return { ...out, differences: (out.differences ?? []).slice(0, 6), model: res.model, usd: cost(m, res.usage) };
 }
 
