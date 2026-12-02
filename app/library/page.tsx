@@ -1,4 +1,6 @@
 "use client";
+import { accountsEnabled } from "@/lib/supabase";
+import { SAVE_NOTE } from "../_components/Account";
 import { useEffect, useState } from "react";
 import { lawLink } from "@/lib/sources";
 import { loadLibrary, removeFromLibrary, type Saved, TYPE_LABEL } from "@/lib/ui";
@@ -33,7 +35,7 @@ export default function Library() {
   return (
     <main>
       <h1 className="page">My contracts</h1>
-      <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server. If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt). Delete it any time.</p>
+      <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server.{accountsEnabled ? " " + SAVE_NOTE : ""}</p>
 
       {items.length === 0 ? (
         <div className="card empty">
