@@ -14,6 +14,7 @@ function Table({ runs, configs }: { runs: Record<string, ContractScore[]>; confi
   const best = (key: "f1" | "precision" | "recall", hi = true) =>
     rows.reduce((b, r) => ((hi ? r[key] > b[key] : r[key] < b[key]) ? r : b), rows[0]).k;
   const bF1 = best("f1");
+  const anyPhoto = rows.some((r) => r.readAcc !== null);
   const cheapest = rows.reduce((b, r) => (r.usdPerContract < b.usdPerContract ? r : b), rows[0]).k;
   return (
     <div className="tablewrap">
@@ -26,6 +27,7 @@ function Table({ runs, configs }: { runs: Record<string, ContractScore[]>; confi
             <th className="num">Recall</th>
             <th className="num">Legal traps flagged</th>
             <th className="num">Right rule</th>
+            {anyPhoto && <th className="num">Words read right</th>}
             <th className="num">Median time</th>
             <th className="num">Cost / contract</th>
           </tr>
@@ -44,6 +46,7 @@ function Table({ runs, configs }: { runs: Record<string, ContractScore[]>; confi
               <td className="num">{pct(r.recall)}</td>
               <td className="num">{pct(r.trapFalseFlagRate)}</td>
               <td className="num">{configs[r.k]?.mode === "catalog" ? pct(r.rightTypeRate) : "n/a"}</td>
+              {anyPhoto && <td className="num">{r.readAcc === null ? "n/a" : `${(r.readAcc * 100).toFixed(1)}%`}</td>}
               <td className="num">{(r.medianMs / 1000).toFixed(1)} s</td>
               <td className={`num ${r.k === cheapest ? "best" : ""}`}>${r.usdPerContract.toFixed(4)}</td>
             </tr>
@@ -145,7 +148,7 @@ export default function Eval() {
       <p className="note">
         F1 balances precision (flags that were real problems) and recall (real problems that were found). &quot;Legal traps
         flagged&quot; counts compliant clauses wrongly flagged; lower is better. &quot;Asked directly&quot; means the model gets the
-        contract and a plain instruction, the way people use a chatbot today. Prices are list prices per million tokens.
+        contract and a plain instruction, the way people use a chatbot today. Prices are list prices per million tokens. &quot;From photos&quot; setups get each contract as a phone-style photo of the printed page (tilted, unevenly lit, JPEG) and must read it first; &quot;words read right&quot; is the share of the contract’s words found in the transcript.
       </p>
     </main>
   );

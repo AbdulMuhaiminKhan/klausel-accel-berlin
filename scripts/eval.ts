@@ -1,10 +1,11 @@
 // Runs the benchmark from the command line and merges results into data/results.json.
 //   npx tsx scripts/eval.ts nemotron,claude-direct,claude
+//   npx tsx scripts/eval.ts nemotron-photo,claude-photo   (photos in data/photos, see make-photos.ts)
 import fs from "node:fs";
-import { checkContract } from "../lib/check";
 import { CONFIGS } from "../lib/configs";
 import { DATASET } from "../lib/dataset";
-import { scoreRun, summarize, type ContractScore } from "../lib/score";
+import { evalOne } from "../lib/runEval";
+import { summarize, type ContractScore } from "../lib/score";
 
 const names = (process.argv[2] ?? "claude-direct,claude").split(",");
 const only = process.argv[3] ? process.argv[3].split(",") : null;
@@ -22,12 +23,7 @@ saved.configs ??= {};
     const worker = async () => {
       while (i < items.length) {
         const c = items[i++];
-        try {
-          const r = await checkContract({ text: c.text, checker: cfg.checker, mode: cfg.mode });
-          out.push(scoreRun(c, r));
-        } catch (e) {
-          out.push({ id: c.id, tp: 0, fn: 0, fp: 0, trapsFlagged: 0, traps: 0, rightType: 0, dropped: 0, ms: 0, usd: 0, error: String(e).slice(0, 200) });
-        }
+        out.push(await evalOne(c, name));
         process.stdout.write(".");
       }
     };
@@ -36,7 +32,7 @@ saved.configs ??= {};
     const errs = out.filter((s) => s.error);
     if (errs.length) console.log("errors:", errs.slice(0, 3).map((e) => e.error));
     saved.runs[name] = out.sort((a, b) => a.id.localeCompare(b.id));
-    saved.configs[name] = { label: cfg.label, model: cfg.checker.model, mode: cfg.mode };
+    saved.configs[name] = { label: cfg.label, model: cfg.photo ? `${cfg.reader?.model ?? cfg.checker.model} (reads) + ${cfg.checker.model}` : cfg.checker.model, mode: cfg.mode, photo: !!cfg.photo };
   }
   saved.ranAt = new Date().toISOString();
   fs.writeFileSync(file, JSON.stringify(saved, null, 2));

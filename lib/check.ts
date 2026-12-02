@@ -115,6 +115,7 @@ export type Mode = "catalog" | "generic";
 export async function checkContract(input: {
   text?: string;
   images?: string[];
+  reader?: ModelRef;
   checker?: ModelRef;
   mode?: Mode;
   type?: ContractType;
@@ -125,7 +126,7 @@ export async function checkContract(input: {
   const mode = input.mode ?? "catalog";
 
   // Until a Token Factory key is set, photos are read by the baseline model.
-  const reader = hasTokenFactory() ? MODELS.reader : fallbackModel();
+  const reader = input.reader ?? (hasTokenFactory() ? MODELS.reader : fallbackModel());
   let text = input.text ?? "";
   if (input.images?.length) {
     const pages = await Promise.all(
