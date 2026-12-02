@@ -1,4 +1,4 @@
-// The wider review: beyond the 24-rule catalog, Nemotron reads the whole contract the way a
+// The wider review: beyond the 45-rule catalog, Nemotron reads the whole contract the way a
 // tenant advisor would and lists every clause worth raising before signing. Long contracts are
 // cut into parts that are reviewed in parallel. Each point must quote the contract; points whose
 // quote is not found are dropped, the same verifier the catalog check uses.

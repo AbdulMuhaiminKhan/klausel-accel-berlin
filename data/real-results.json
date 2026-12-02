@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T11:58:54.980Z",
+  "date": "2026-12-02T12:46:24.181Z",
   "templates": [
     "employment-ihk",
     "rental-haufe",
@@ -11,47 +11,69 @@
   "runs": {
     "nemotron": {
       "summary": {
-        "templateFlags": 0,
-        "invalidCaught": "10/17",
+        "templateFlags": 5,
+        "invalidCaught": "13/17",
         "validFlagged": "2/8",
         "errors": 1,
-        "usd": 0.17946150000000005
+        "usd": 0.2681355
       },
       "partA": [
         {
           "template": "employment-ihk",
           "clauses": 49,
-          "flags": [],
-          "ms": 4306,
-          "usd": 0.002655
+          "flags": [
+            {
+              "flag": "double_written_form",
+              "quote": "Änderungen, Ergänzungen und Nebenabreden bedürfen der Schriftform; dies gilt auch für die Aufhebung der Schriftform selbst."
+            }
+          ],
+          "ms": 16057,
+          "usd": 0.0036371999999999997
         },
         {
           "template": "rental-haufe",
           "clauses": 181,
           "flags": [],
-          "ms": 9309,
-          "usd": 0.007254299999999999
+          "ms": 23352,
+          "usd": 0.009219600000000001
         },
         {
           "template": "rental-hausundgrund",
           "clauses": 162,
-          "flags": [],
-          "ms": 7957,
-          "usd": 0.0112341
+          "flags": [
+            {
+              "flag": "opex_non_allocable",
+              "quote": "Kosten der Verwaltung, für Sicherheitsdienste, Beiträge zu Werbegemeinschaften"
+            },
+            {
+              "flag": "rent_reduction_excluded",
+              "quote": "Der Mieter ist zur Minderung der Miete, der Betriebskosten und sonstiger Zahlungsverpflichtungen nicht berechtigt, soweit der Zustand bei Vertragsabschluss vorhanden war."
+            },
+            {
+              "flag": "rent_reduction_excluded",
+              "quote": "§ 7 des Vertrages in Verzug befindet, ist das Minderungsrecht ausgeschlossen."
+            },
+            {
+              "flag": "limitation_extended",
+              "quote": "Die Ersatzansprüche des Vermieters wegen Veränderungen oder Verschlechterungen der Mietsache verjähren in 12 Monaten."
+            }
+          ],
+          "ms": 28324,
+          "usd": 0.0193206
         },
         {
           "template": "rental-oerag",
           "clauses": 146,
           "flags": [],
-          "ms": 3990,
-          "usd": 0.0046941
+          "ms": 5012,
+          "usd": 0.005361599999999999
         },
         {
           "template": "rental-vwe",
           "clauses": 84,
           "flags": [],
-          "ms": 5217,
-          "usd": 0.0033956999999999998
+          "ms": 25095,
+          "usd": 0.009012
         }
       ],
       "partB": [
@@ -59,10 +81,12 @@
           "source": "BGH, 20.03.2013, VIII ZR 168/12",
           "valid": false,
           "expected": "pets_total_ban",
-          "flagged": false,
-          "ids": [],
-          "ms": 16775,
-          "usd": 0.0110676
+          "flagged": true,
+          "ids": [
+            "pets_total_ban"
+          ],
+          "ms": 16406,
+          "usd": 0.0117207
         },
         {
           "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
@@ -70,8 +94,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 8415,
-          "usd": 0.0101616
+          "ms": 19017,
+          "usd": 0.0181761
         },
         {
           "source": "BGH, 18.03.2015, VIII ZR 185/14 (unrenoviert übergebene Wohnung, kein Ausgleich)",
@@ -79,17 +103,19 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 4915,
-          "usd": 0.005115
+          "ms": 10661,
+          "usd": 0.0079011
         },
         {
           "source": "BGH, 18.03.2015, VIII ZR 242/13 (Quotenabgeltungsklausel; Ausschnitt aus § 8 Nr. 3)",
           "valid": false,
           "expected": "decoration_on_move_out",
-          "flagged": false,
-          "ids": [],
-          "ms": 10207,
-          "usd": 0.0044499
+          "flagged": true,
+          "ids": [
+            "decoration_quota_clause"
+          ],
+          "ms": 10980,
+          "usd": 0.0048534
         },
         {
           "source": "BGH, 12.09.2007, VIII ZR 316/06",
@@ -99,8 +125,8 @@
           "ids": [
             "decoration_on_move_out"
           ],
-          "ms": 8582,
-          "usd": 0.006637199999999999
+          "ms": 21966,
+          "usd": 0.0117669
         },
         {
           "source": "BGH, 27.05.2009, VIII ZR 302/07",
@@ -110,8 +136,8 @@
           "ids": [
             "decoration_on_move_out"
           ],
-          "ms": 10185,
-          "usd": 0.010224299999999999
+          "ms": 21288,
+          "usd": 0.022116000000000004
         },
         {
           "source": "BGH, 05.04.2006, VIII ZR 106/05 (§ 8 Nr. 2, starrer Fristenplan)",
@@ -121,8 +147,8 @@
           "ids": [
             "decoration_fixed_schedule"
           ],
-          "ms": 5449,
-          "usd": 0.005606399999999999
+          "ms": 15558,
+          "usd": 0.0087129
         },
         {
           "source": "BGH, 13.01.2010, VIII ZR 48/09 (§ 13 Nr. 1, Ausschnitt; Klausel insgesamt unwirksam)",
@@ -130,8 +156,8 @@
           "expected": "decoration_fixed_schedule",
           "flagged": false,
           "ids": [],
-          "ms": 18464,
-          "usd": 0.0060672
+          "ms": 7875,
+          "usd": 0.0043863
         },
         {
           "source": "BGH, 25.06.2003, VIII ZR 344/02",
@@ -141,8 +167,8 @@
           "ids": [
             "deposit_lump_sum"
           ],
-          "ms": 9324,
-          "usd": 0.0078591
+          "ms": 10977,
+          "usd": 0.008498700000000001
         },
         {
           "source": "BGH, 30.06.2004, VIII ZR 243/03 (zusätzliche Sicherheit neben Kaution von DM 1.470 in Höhe von drei Monatsmieten)",
@@ -150,8 +176,8 @@
           "expected": "deposit_over_3",
           "flagged": false,
           "ids": [],
-          "ms": 12196,
-          "usd": 0.0113298
+          "ms": 17544,
+          "usd": 0.0183282
         },
         {
           "source": "BGH, 13.07.2005, VIII ZR 351/04",
@@ -161,8 +187,8 @@
           "ids": [
             "decoration_fixed_schedule"
           ],
-          "ms": 7849,
-          "usd": 0.005721899999999999
+          "ms": 7044,
+          "usd": 0.0069906
         },
         {
           "source": "BGH, 23.11.2011, VIII ZR 120/11",
@@ -170,8 +196,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 10198,
-          "usd": 0.0039663
+          "ms": 12424,
+          "usd": 0.0057135
         },
         {
           "source": "BGH, 07.11.2012, VIII ZR 119/12",
@@ -179,8 +205,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 14275,
-          "usd": 0.0079635
+          "ms": 31177,
+          "usd": 0.015316199999999999
         },
         {
           "source": "BGH, 10.02.2016, VIII ZR 137/15",
@@ -188,8 +214,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 8282,
-          "usd": 0.0097179
+          "ms": 24582,
+          "usd": 0.022614000000000002
         },
         {
           "source": "BGH, 20.09.2006, VIII ZR 103/06",
@@ -197,8 +223,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 5099,
-          "usd": 0.0044985
+          "ms": 4335,
+          "usd": 0.0056547
         },
         {
           "source": "BGH, 23.11.2005, VIII ZR 154/04",
@@ -206,8 +232,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 10901,
-          "usd": 0.0043341000000000005
+          "ms": 10916,
+          "usd": 0.0052388999999999995
         },
         {
           "source": "BAG, 01.09.2010, 5 AZR 517/09",
@@ -217,8 +243,8 @@
           "ids": [
             "overtime_all_included"
           ],
-          "ms": 3870,
-          "usd": 0.0021324
+          "ms": 6946,
+          "usd": 0.0037185
         },
         {
           "source": "BAG, 28.09.2005, 5 AZR 52/05",
@@ -228,8 +254,8 @@
           "ids": [
             "cutoff_under_3_months"
           ],
-          "ms": 6494,
-          "usd": 0.0030483000000000003
+          "ms": 7211,
+          "usd": 0.0039117
         },
         {
           "source": "BAG, 22.02.2012, 5 AZR 765/10",
@@ -239,8 +265,8 @@
           "ids": [
             "cutoff_under_3_months"
           ],
-          "ms": 5065,
-          "usd": 0.0024219
+          "ms": 8854,
+          "usd": 0.004143
         },
         {
           "source": "BAG, 22.02.2012, 5 AZR 765/10",
@@ -250,8 +276,8 @@
           "ids": [
             "overtime_all_included"
           ],
-          "ms": 6865,
-          "usd": 0.0029469
+          "ms": 7027,
+          "usd": 0.0033531
         },
         {
           "source": "BAG, 11.04.2006, 9 AZR 610/05",
@@ -261,17 +287,19 @@
           "ids": [
             "training_repay_any_exit"
           ],
-          "ms": 8219,
-          "usd": 0.0033885
+          "ms": 13626,
+          "usd": 0.0059538
         },
         {
           "source": "BAG, 01.03.2022, 9 AZR 260/21",
           "valid": false,
           "expected": "training_repay_any_exit",
-          "flagged": false,
-          "ids": [],
-          "ms": 12185,
-          "usd": 0.004488600000000001
+          "flagged": true,
+          "ids": [
+            "training_repay_any_exit"
+          ],
+          "ms": 13353,
+          "usd": 0.0058803
         },
         {
           "source": "BAG, 07.07.2015, 10 AZR 260/14",
@@ -281,8 +309,8 @@
           "ids": [
             "noncompete_unpaid"
           ],
-          "ms": 8437,
-          "usd": 0.0034299
+          "ms": 8224,
+          "usd": 0.003961200000000001
         },
         {
           "source": "BAG, 12.03.2008, 10 AZR 152/07 (erste Stufe wirksam)",
@@ -292,8 +320,8 @@
           "ids": [
             "cutoff_under_3_months"
           ],
-          "ms": 17433,
-          "usd": 0.0060996
+          "ms": 12091,
+          "usd": 0.0055698
         },
         {
           "source": "BAG, 19.01.2011, 3 AZR 621/08",
@@ -301,8 +329,8 @@
           "expected": null,
           "flagged": false,
           "ids": [],
-          "ms": 24840,
-          "usd": 0.007551899999999999
+          "ms": 15156,
+          "usd": 0.007104900000000001
         },
         {
           "source": "BGH, 08.02.2012, XII ZR 42/10",

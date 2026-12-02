@@ -311,14 +311,14 @@ aside.notes { display: none; }
   </div>
   <div class="facts">
     <div><b>0% vs 5.3%</b>legal clauses wrongly flagged, Klausel vs Claude asked directly</div>
-    <div><b>$0.0021 vs $0.028</b>mean cost per contract, about 14 times less</div>
+    <div><b>$0.0027 vs $0.028</b>mean cost per contract, about 10 times less</div>
     <div><b>Pipeline, not model</b>Claude inside Klausel also scores 1.00, at $0.019 a contract. Asked directly, Nemotron found 22 of 91 invalid clauses.</div>
   </div>
   <aside class="notes">
     <p class="t">3:00 to 3:40 &middot; The numbers</p>
     <p>[Open /eval.]</p>
     <p>We tested this. 30 contracts, with 91 invalid clauses and 76 legal clauses that look suspicious but are fine.</p>
-    <p>Ask Nemotron directly, like a chatbot, and it scores 0.38. Put the same model inside Klausel and it scores 1.00 on text, 0.99 from phone photos. It flags none of the legal clauses. Claude asked directly scores 0.96 and flags 5.3 percent of the legal ones. It costs 14 times more: 2.8 cents a contract, against 0.21 cents for ours.</p>
+    <p>Ask Nemotron directly, like a chatbot, and it scores 0.38. Put the same model inside Klausel and it scores 1.00 on text, 0.99 from phone photos. It flags none of the legal clauses. Claude asked directly scores 0.96 and flags 5.3 percent of the legal ones. It costs 10 times more: 2.8 cents a contract, against 0.27 cents for ours.</p>
     <p>If asked: the gain comes from the pipeline. Claude inside Klausel also scores 1.00, at 1.9 cents a contract. Asked directly, Nemotron found only 22 of 91 invalid clauses.</p>
   </aside>
 </section>
@@ -327,11 +327,11 @@ aside.notes { display: none; }
 <section class="slide" aria-label="Slide 7">
   <p class="kicker">Real-world test</p>
   <h2>On real documents, Klausel catches less and cries wolf less.</h2>
-  <p class="lede sm">5 published templates and 25 scored clauses quoted in BGH and BAG rulings. One run each. Each of Klausel&rsquo;s 10 catches named the rule the court decided on.</p>
+  <p class="lede sm">5 published templates and 25 scored clauses quoted in BGH and BAG rulings. One run each. Each of Klausel&rsquo;s 13 catches named the rule the court decided on.</p>
   <div class="pair">
-    <div class="metric" role="img" aria-label="Invalid clauses caught: Klausel 10 of 17, Claude asked directly 14 of 17">
+    <div class="metric" role="img" aria-label="Invalid clauses caught: Klausel 13 of 17, Claude asked directly 14 of 17">
       <h3>Court-invalid clauses caught (higher is better)</h3>
-      <div class="row k"><span>Klausel on Nemotron</span><div class="track"><div class="fill k" style="width:58.8%"></div></div><span class="v">10 of 17</span></div>
+      <div class="row k"><span>Klausel on Nemotron</span><div class="track"><div class="fill k" style="width:76.5%"></div></div><span class="v">13 of 17</span></div>
       <div class="row"><span>Claude asked directly</span><div class="track"><div class="fill" style="width:82.4%"></div></div><span class="v">14 of 17</span></div>
     </div>
     <div class="metric" role="img" aria-label="Court-valid clauses wrongly flagged: Klausel 2 of 8, Claude asked directly 5 of 8">
@@ -340,20 +340,20 @@ aside.notes { display: none; }
       <div class="row"><span>Claude asked directly</span><div class="track"><div class="fill" style="width:62.5%"></div></div><span class="v">5 of 8</span></div>
     </div>
     <div class="metric">
-      <h3>Flags on the 5 real templates (Klausel raised none)</h3>
-      <div class="row k miss"><span>Klausel on Nemotron</span><span></span><span class="v">0</span></div>
+      <h3>Flags on the 5 real templates</h3>
+      <div class="row k"><span>Klausel on Nemotron</span><span class="sub">1 correct &middot; 0 false alarms &middot; 4 open</span><span class="v">5</span></div>
       <div class="row"><span>Claude asked directly</span><span class="sub">11 correct &middot; 3 false alarms &middot; 14 open</span><span class="v">28</span></div>
     </div>
     <div class="metric">
       <h3>Cost of the whole test</h3>
-      <div class="row k"><span>Klausel on Nemotron</span><span></span><span class="v">$0.18</span></div>
+      <div class="row k"><span>Klausel on Nemotron</span><span></span><span class="v">$0.27</span></div>
       <div class="row"><span>Claude asked directly</span><span></span><span class="v">$4.31</span></div>
     </div>
   </div>
-  <div class="gap"><b>Known gap:</b> it misses issues outside its 24 rules. It found none of the 11 template flags we judged correct. Small test: 5 templates, 25 clauses, one run each. Court clauses sit inside otherwise lawful templates, which is easier than a real contract. 14 of Claude&rsquo;s 28 template flags are open legal questions, judged by us.</div>
+  <div class="gap"><b>Known gap:</b> it misses issues outside its 45 rules. Of the 11 template flags we judged correct for Claude, it found 1 (the double written-form clause); its 4 open flags are in a lease written as commercial. Small test: 5 templates, 25 clauses, one run each. Court clauses sit inside otherwise lawful templates, which is easier than a real contract. 14 of Claude&rsquo;s 28 template flags are open legal questions, judged by us.</div>
   <aside class="notes">
     <p class="t">3:40 to 4:00 &middot; Real documents</p>
-    <p>Those contracts are ours, so the scores are a ceiling. So we also tested real templates and clauses from German court rulings. Claude asked directly caught 14 of 17 bad clauses, and cried wolf on 5 of 8 good ones. Klausel caught 10 of 17 and cried wolf on 2 of 8. It raised zero flags on five real templates, so it misses things outside its 24 rules. The cost for that test was 18 cents against 4 dollars 31.</p>
+    <p>Those contracts are ours, so the scores are a ceiling. So we also tested real templates and clauses from German court rulings. Claude asked directly caught 14 of 17 bad clauses, and cried wolf on 5 of 8 good ones. Klausel caught 13 of 17 and cried wolf on 2 of 8. On five real templates it raised 5 flags, none of them a false alarm, so it still misses things outside its 45 rules. The cost for that test was 27 cents against 4 dollars 31.</p>
   </aside>
 </section>
 
@@ -365,7 +365,7 @@ aside.notes { display: none; }
     <div><span class="n">1</span><h3>Read</h3><p>Transcribe the phone photo</p><span class="m nv">Nemotron VL</span></div>
     <div><span class="n">2</span><h3>Mask</h3><p>IBANs, e-mails, phones</p><span class="m">no model</span></div>
     <div><span class="n">3</span><h3>Split</h3><p>Numbered clauses</p><span class="m">no model</span></div>
-    <div><span class="n">4</span><h3>Check</h3><p>Pick only from 24 sourced rules</p><span class="m nv">Nemotron</span></div>
+    <div><span class="n">4</span><h3>Check</h3><p>Pick only from 45 sourced rules</p><span class="m nv">Nemotron</span></div>
     <div><span class="n">5</span><h3>Verify</h3><p>Drop a flag if its quote is not in the contract</p><span class="m">no model</span></div>
     <div><span class="n">6</span><h3>Review, rewrite, write</h3><p>Wider review, redline, letter, chat, offer comparison</p><span class="m nv">Nemotron</span></div>
   </div>
@@ -376,7 +376,7 @@ aside.notes { display: none; }
   </div>
   <aside class="notes">
     <p class="t">Required, about 10 seconds &middot; Token Factory (PITCH.md slide 6). Do not skip: Token Factory use is 20% of the score. The time comes from demo step 6, the chat, which is now skipped.</p>
-    <p>Every AI step runs on one open model, Nemotron 3.5 Super VL, on Nebius Token Factory. Read, mask personal data, split, check against 24 sourced rules, verify quotes. A flag is dropped if its quote is not in the contract.</p>
+    <p>Every AI step runs on one open model, Nemotron 3.5 Super VL, on Nebius Token Factory. Read, mask personal data, split, check against 45 sourced rules, verify quotes. A flag is dropped if its quote is not in the contract.</p>
   </aside>
 </section>
 
@@ -389,7 +389,7 @@ aside.notes { display: none; }
     <li><b>HR teams</b> onboarding international hires on German job contracts.</li>
     <li><b>Tenant associations</b>, who read these contracts by hand today. Open weights let them run it on their own servers.</li>
     <li>Only the German text binds in a dispute, and employers don&rsquo;t have to translate it.</li>
-    <li>A check costs <b>$0.0021</b> from text and <b>$0.0040</b> from photos on our benchmark, which is why the first check can be free.</li>
+    <li>A check costs <b>$0.0027</b> from text and <b>$0.0040</b> from photos on our benchmark, which is why the first check can be free.</li>
   </ul>
   <aside class="notes">
     <p class="t">4:00 to 4:15 &middot; Who pays</p>
@@ -404,7 +404,7 @@ aside.notes { display: none; }
   <ul class="pts dense">
     <li>IBANs, e-mails and phone numbers are <b>masked before any model</b> sees the text.</li>
     <li><b>Nothing is stored.</b> Contracts are processed in memory.</li>
-    <li>The rule check picks only from <b>24 sourced rules</b>. Every flag, and every wider-review point, needs a quote found word for word in the contract, or it is dropped.</li>
+    <li>The rule check picks only from <b>45 sourced rules</b>. Every flag, and every wider-review point, needs a quote found word for word in the contract, or it is dropped.</li>
     <li>The suggested wording is tied to the catalog rule and statute shown beside it.</li>
     <li>Benchmark contracts are synthetic, with no real persons.</li>
     <li><b>Orientation, not legal advice.</b> It points people to a Mieterverein, a union or a lawyer.</li>
@@ -440,7 +440,7 @@ aside.notes { display: none; }
     <tbody>
       <tr><td>Asked directly (same-model baseline)</td><td>Nemotron 3.5 Super VL</td><td class="n">0.38</td><td class="n">0.24</td><td class="n">3 of 76</td><td class="n">20.1 s</td><td class="n">$0.0037</td></tr>
       <tr><td>Asked directly (baseline)</td><td>Claude Opus 5.5</td><td class="n">0.96</td><td class="n">1.00</td><td class="n">4 of 76 (5.3%)</td><td class="n">10.8 s</td><td class="n">$0.028</td></tr>
-      <tr class="k"><td>Klausel pipeline, text</td><td>Nemotron 3.5 Super VL</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">6.2 s</td><td class="n">$0.0021</td></tr>
+      <tr class="k"><td>Klausel pipeline, text</td><td>Nemotron 3.5 Super VL</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">5.7 s</td><td class="n">$0.0027</td></tr>
       <tr class="k"><td>Klausel pipeline, photos</td><td>Nemotron 3.5 Super VL</td><td class="n">0.99</td><td class="n">0.99</td><td class="n">0 of 76</td><td class="n">16.0 s</td><td class="n">$0.0040</td></tr>
       <tr><td>Klausel pipeline, text</td><td>DeepSeek V4.1 Flash</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">10.5 s</td><td class="n">$0.0014</td></tr>
       <tr><td>Klausel pipeline, text</td><td>Claude Opus 5.5</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0 of 76</td><td class="n">4.0 s</td><td class="n">$0.019</td></tr>
@@ -460,9 +460,9 @@ aside.notes { display: none; }
   <h2>Answers we expect to give.</h2>
   <div class="qa">
     <div><h3>Is this legal advice?</h3><p>No. Every flag is quoted and sourced, and it points to a Mieterverein, union or lawyer.</p></div>
-    <div><h3>The scores look too good.</h3><p>The 30 contracts are synthetic, so treat them as a ceiling. The real-document test is the honest number: Klausel caught 10 of 17 and Claude asked directly 14 of 17, but Klausel wrongly flagged 2 of 8 valid clauses against 5 of 8.</p></div>
-    <div><h3>What about hallucinations?</h3><p>The rule check picks only from 24 sourced rules. Every point, including the wider review, must quote the contract word for word. Anything it can&rsquo;t quote is dropped.</p></div>
-    <div><h3>Why not just use Claude?</h3><p>Claude inside Klausel also scores 1.00. Nemotron does it at $0.0021 against $0.019 a contract, reads photos in the same model, and has open weights, so a tenant association can host it.</p></div>
+    <div><h3>The scores look too good.</h3><p>The 30 contracts are synthetic, so treat them as a ceiling. The real-document test is the honest number: Klausel caught 13 of 17 and Claude asked directly 14 of 17, but Klausel wrongly flagged 2 of 8 valid clauses against 5 of 8.</p></div>
+    <div><h3>What about hallucinations?</h3><p>The rule check picks only from 45 sourced rules. Every point, including the wider review, must quote the contract word for word. Anything it can&rsquo;t quote is dropped.</p></div>
+    <div><h3>Why not just use Claude?</h3><p>Claude inside Klausel also scores 1.00. Nemotron does it at $0.0027 against $0.019 a contract, reads photos in the same model, and has open weights, so a tenant association can host it.</p></div>
     <div><h3>What is next?</h3><p>More contract types, more rules, and real anonymised contracts with a Mieterverein.</p></div>
   </div>
   <aside class="notes">

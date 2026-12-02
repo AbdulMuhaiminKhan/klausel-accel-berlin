@@ -36,7 +36,7 @@ const SUGGEST: Record<ContractType, string[]> = {
   employment: ["Is my overtime paid?", "How much holiday do I get?", "What happens if I quit after 4 months?"],
   subscription: ["How do I cancel and by when?", "Can they raise the price?", "What if I get injured?"],
 };
-const STAGES = ["Reading pages", "Masking personal data", "Splitting clauses", "Checking 24 known problems", "Verifying quotes"];
+const STAGES = ["Reading pages", "Masking personal data", "Splitting clauses", "Checking 45 known problems", "Verifying quotes"];
 
 async function toDataUrl(file: File): Promise<string> {
   const bmp = await createImageBitmap(file);
@@ -369,7 +369,7 @@ export default function Home() {
     res && res.flags.length > 0
       ? `${res.flags.length} clause${res.flags.length > 1 ? "s" : ""} to push back on`
       : !review
-        ? "No clause matched our 24 known problems"
+        ? "No clause matched our 45 known problems"
         : rHigh > 0
           ? `${rHigh} point${rHigh > 1 ? "s" : ""} to clarify before signing`
           : rMed > 0
@@ -601,7 +601,7 @@ export default function Home() {
               <div>
                 <h3 className="sub" style={{ margin: 0 }}>Wider review</h3>
                 <p className="muted" style={{ margin: "4px 0 0" }}>
-                  Nemotron read all {res.clauses.length} clauses like a tenant advisor would, beyond the 24 known problems. Every
+                  Nemotron read all {res.clauses.length} clauses like a tenant advisor would, beyond the 45 known problems. Every
                   point quotes your contract.
                 </p>
               </div>
@@ -693,7 +693,7 @@ export default function Home() {
             <div className="flags">
               {res.flags.length === 0 && (
                 <div className="card allgood">
-                  <h3 style={{ marginTop: 0 }}>Nothing from our list of 24 known problems.</h3>
+                  <h3 style={{ marginTop: 0 }}>Nothing from our list of 45 known problems.</h3>
                   <p className="muted">These are clauses courts have already struck down. The wider review above covers everything else worth asking about.</p>
                 </div>
               )}
@@ -874,7 +874,7 @@ export default function Home() {
       )}
 
       <p className="note">
-        Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 24 known problems, each
+        Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 45 known problems, each
         backed by a statute or court ruling, and only when it can quote the clause word for word. Before you act, check with
         a tenants’ association (Mieterverein), a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
         <br />

@@ -8,9 +8,9 @@ Built for Accel AI Innovate: Berlin (2 Dec 2026) on open models via Nebius Token
 1. **Read**: Nemotron VL transcribes photos of contract pages.
 2. **Mask**: IBANs, e-mails and phone numbers are masked before any model sees the text.
 3. **Split**: the contract is cut into numbered clauses (no model).
-4. **Check**: Nemotron matches clauses against a fixed catalog of 24 red-flag types, each with its statute or court ruling (`lib/catalog.ts`), and quotes the clause.
+4. **Check**: Nemotron matches clauses against a fixed catalog of 45 red-flag types, each with its statute or court ruling (`lib/catalog.ts`), and quotes the clause.
 5. **Verify**: a flag is kept only if its quote appears word for word in the clause and its id is in the catalog.
-6. **Wider review**: in parallel, Nemotron reads the whole contract (long ones in parts, side by side) like a tenant advisor and lists everything worth raising beyond the 24 rules: rent increase mechanisms, waived rights, access and keys, dates in the past. Each point needs a verified quote too. The verdict ("clarify before signing", "proceed with care", "looks standard") is computed from the verified points, not written by the model.
+6. **Wider review**: in parallel, Nemotron reads the whole contract (long ones in parts, side by side) like a tenant advisor and lists everything worth raising beyond the 45 rules: rent increase mechanisms, waived rights, access and keys, dates in the past. Each point needs a verified quote too. The verdict ("clarify before signing", "proceed with care", "looks standard") is computed from the verified points, not written by the model.
 7. **Fair wording**: on any flagged clause or review point, Nemotron redrafts the clause in fair German, shown as tracked changes against the original with an English translation. The letter then proposes that wording word for word.
 8. **Negotiation pack**: the user ticks the points they care about and Klausel writes one German letter to the landlord, employer or provider, with an English translation. Text PDFs are read in full (up to 40 pages); scans up to 6 pages.
 
@@ -19,8 +19,8 @@ Built for Accel AI Innovate: Berlin (2 Dec 2026) on open models via Nebius Token
 Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius Token Factory: reading phone photos of the pages, matching clauses to the catalog, redrafting clauses in fair wording, the contract chat, the letter, key terms and the offer comparison.
 
 - **Vision and reasoning in one model.** People have their contract on paper. One model reads the photo and does the legal matching, with no separate OCR service.
-- **Grounded, not free-form.** The model can only pick from 24 sourced rules and must quote the contract word for word; the verifier drops anything else.
-- **Cheap enough for consumers.** On our benchmark it costs $0.0021 per contract against $0.028 (about 14 times less) for Claude Opus 5.5 asked directly, with a higher F1 (1.00 against 0.96) and no legal clauses wrongly flagged (0% against 5.3%).
+- **Grounded, not free-form.** The model can only pick from 45 sourced rules and must quote the contract word for word; the verifier drops anything else.
+- **Cheap enough for consumers.** On our benchmark it costs $0.0027 per contract against $0.028 (about 10 times less) for Claude Opus 5.5 asked directly, with a higher F1 (1.00 against 0.96) and no legal clauses wrongly flagged (0% against 5.3%). On real templates and court-quoted clauses it catches less (13 of 17 against 14 of 17) and wrongly flags fewer valid clauses (2 of 8 against 5 of 8); see data/real-review.md.
 - **Open weights.** A tenant association or a relocation agency could run it themselves, so contracts never have to leave their servers.
 
 ## Measuring it
