@@ -6,7 +6,7 @@ export type Usage = { inputTokens: number; outputTokens: number };
 export type LlmResult = { text: string; usage: Usage; ms: number; model: string };
 
 export type ModelRef = {
-  provider: "tokenfactory" | "anthropic";
+  provider: "tokenfactory" | "anthropic" | "openai";
   model: string;
   priceIn: number; // USD per 1M input tokens
   priceOut: number; // USD per 1M output tokens
@@ -40,6 +40,12 @@ export const MODELS = {
     priceIn: num(process.env.BASELINE_PRICE_IN, 4),
     priceOut: num(process.env.BASELINE_PRICE_OUT, 20),
   },
+  openai: {
+    provider: "openai",
+    model: process.env.OPENAI_MODEL || "gpt-5",
+    priceIn: num(process.env.OPENAI_PRICE_IN, 1.25),
+    priceOut: num(process.env.OPENAI_PRICE_OUT, 10),
+  },
 } satisfies Record<string, ModelRef>;
 
 export const hasTokenFactory = () => Boolean(process.env.TF_API_KEY || process.env.NEBIUS_API_KEY);
@@ -58,16 +64,19 @@ export async function complete(
   const t0 = Date.now();
   if (m.provider === "anthropic") return { ...(await anthropicCall(m, system, parts, opts)), ms: Date.now() - t0 };
 
-  const key = process.env.TF_API_KEY || process.env.NEBIUS_API_KEY;
-  if (!key) throw new Error("TF_API_KEY is not set");
-  const base = (process.env.TF_BASE_URL || "https://api.tokenfactory.nebius.com/v1").replace(/\/$/, "");
+  const isOpenAi = m.provider === "openai";
+  const key = isOpenAi ? process.env.OPENAI_API_KEY : process.env.TF_API_KEY || process.env.NEBIUS_API_KEY;
+  if (!key) throw new Error(isOpenAi ? "OPENAI_API_KEY is not set" : "TF_API_KEY is not set");
+  const base = (
+    isOpenAi ? "https://api.openai.com/v1" : process.env.TF_BASE_URL || "https://api.tokenfactory.nebius.com/v1"
+  ).replace(/\/$/, "");
   const content = parts.map((p) =>
     p.type === "text" ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.dataUrl } },
   );
   const body: Record<string, unknown> = {
     model: m.model,
-    temperature: 0,
-    max_tokens: opts.maxTokens ?? 4000,
+    // OpenAI's reasoning models take max_completion_tokens and no temperature.
+    ...(isOpenAi ? { max_completion_tokens: (opts.maxTokens ?? 4000) * 4 } : { temperature: 0, max_tokens: opts.maxTokens ?? 4000 }),
     messages: [
       { role: "system", content: system },
       { role: "user", content },
@@ -79,7 +88,7 @@ export async function complete(
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Token Factory ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) throw new Error(`${isOpenAi ? "OpenAI" : "Token Factory"} ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return {
     text: data.choices?.[0]?.message?.content ?? "",
