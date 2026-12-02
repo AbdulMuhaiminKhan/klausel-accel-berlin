@@ -44,7 +44,7 @@ async function toDataUrl(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
-function highlight(text: string, quote: string) {
+function highlight(text = "", quote = "") {
   const i = text.toLowerCase().indexOf(quote.toLowerCase().slice(0, 40));
   if (i < 0) return text;
   const end = Math.min(text.length, i + quote.length);
@@ -78,6 +78,8 @@ export default function Home() {
   const [images, setImages] = useState<string[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [sampleId, setSampleId] = useState("");
+  const [calBusy, setCalBusy] = useState(false);
+  const [calErr, setCalErr] = useState("");
   const formRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
@@ -137,6 +139,30 @@ export default function Home() {
     if (s) pickSample(s.id);
     else setKind(type);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function addToCalendar() {
+    if (!res || !terms) return;
+    setCalBusy(true);
+    setCalErr("");
+    try {
+      const r = await fetch("/api/remind", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contract: TYPE_LABEL[res.type], dates: terms.dates }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error ?? "Couldn’t make the calendar file.");
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "klausel-dates.ics";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setCalErr((e as Error).message);
+    } finally {
+      setCalBusy(false);
+    }
   }
 
   const ctx = (r: Result) => ({ type: r.type, clauses: r.clauses, flags: r.flags.map(({ clause, flag }) => ({ clause, flag })) });
@@ -396,6 +422,15 @@ export default function Home() {
                 ))}
               </div>
             )}
+            {terms && terms.dates.some((d) => /\d{1,2}\.\d{1,2}\.\d{4}/.test(d.value)) && (
+              <div className="row" style={{ marginTop: 14 }}>
+                <button className="ghost" onClick={addToCalendar} disabled={calBusy}>
+                  {calBusy ? "Making the calendar file…" : "Add these dates to my calendar"}
+                </button>
+                <span className="muted">With a reminder two weeks before each one. Only the dates are sent, not the contract.</span>
+              </div>
+            )}
+            {calErr && <div className="err">{calErr}</div>}
           </div>
 
           <div className="grid2">
