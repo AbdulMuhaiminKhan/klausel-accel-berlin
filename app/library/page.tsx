@@ -27,7 +27,7 @@ export default function Library() {
   return (
     <main>
       <h1 className="page">My contracts</h1>
-      <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server.</p>
+      <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server. If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt). Delete it any time.</p>
 
       {items.length === 0 ? (
         <div className="card empty">
