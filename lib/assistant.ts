@@ -1,0 +1,103 @@
+// The legal helper: answers questions about one contract and drafts a letter
+// asking for changes. It sees only the masked clauses and the verified flags.
+import { BY_ID, type ContractType, TYPE_NAMES } from "./catalog";
+import type { Clause } from "./check";
+import { complete, cost, fallbackModel, hasTokenFactory, MODELS, parseJson } from "./llm";
+
+export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackModel());
+
+type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[] };
+
+function context({ type, clauses, flags }: Ctx) {
+  const flagged = flags
+    .map((f) => {
+      const info = f.flag ? BY_ID[f.flag] : null;
+      return info ? `- [${f.clause}] ${info.title} (${info.law}): ${info.why}` : null;
+    })
+    .filter(Boolean)
+    .join("\n");
+  return `Contract type: ${TYPE_NAMES[type]}
+
+Clauses:
+${clauses.map((c) => `[${c.id}] ${c.text}`).join("\n")}
+
+Red flags already verified:
+${flagged || "- none"}`;
+}
+
+const ASK_SYSTEM = `You are Klausel, a careful legal orientation assistant for people in Germany who signed or are about to sign a contract.
+Answer the user's question about THIS contract in the language the user writes in, in plain words, in at most 150 words.
+Rules:
+- Base every statement about the contract on its clauses and cite them like [c4]. Never invent clauses.
+- You may explain general German consumer, tenancy and employment rules, but say "usually" where details depend on the case.
+- If the answer depends on facts you don't have, say which facts.
+- For decisions with money or deadlines at stake, suggest checking with a Mieterverein, a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
+- Never claim to be a lawyer. This is orientation, not legal advice.
+Answer with JSON only: {"answer":"...","cites":["c4"]}`;
+
+export async function ask(ctx: Ctx, question: string, history: { role: "user" | "assistant"; text: string }[]) {
+  const m = helperModel();
+  const convo = history
+    .slice(-6)
+    .map((h) => `${h.role === "user" ? "User" : "Klausel"}: ${h.text}`)
+    .join("\n");
+  const res = await complete(
+    m,
+    ASK_SYSTEM,
+    [{ type: "text", text: `${context(ctx)}\n\nConversation so far:\n${convo || "(none)"}\n\nUser question: ${question}` }],
+    { json: true, maxTokens: 1500 },
+  );
+  let out: { answer: string; cites?: string[] } = { answer: res.text, cites: [] };
+  try {
+    out = parseJson(res.text);
+  } catch {}
+  const ids = new Set(ctx.clauses.map((c) => c.id));
+  const cites = (out.cites ?? []).filter((c) => ids.has(c));
+  return { answer: out.answer, cites, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
+}
+
+const LETTER_SYSTEM = `You write short, polite, firm letters in German for a consumer, tenant or employee who asks the other party to change or delete invalid contract clauses before or after signing.
+Use only the clauses and legal sources given. Do not threaten. Use placeholders like [Ihr Name], [Adresse], [Datum].
+Answer with JSON only: {"subject":"...","german":"the full letter in German","english":"a faithful English translation"}`;
+
+export async function letter(ctx: Ctx, stage: "before" | "after") {
+  const m = helperModel();
+  const res = await complete(
+    m,
+    LETTER_SYSTEM,
+    [
+      {
+        type: "text",
+        text: `${context(ctx)}\n\nThe user has ${stage === "before" ? "NOT signed yet and asks for changes before signing" : "already signed and points out that these clauses are invalid"}. Address every red flag above, quote the clause briefly, name the legal source, and say what should replace it.`,
+      },
+    ],
+    { json: true, maxTokens: 3000 },
+  );
+  const out = parseJson<{ subject: string; german: string; english: string }>(res.text);
+  return { ...out, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
+}
+
+const TERMS_SYSTEM = `Extract the key terms of this German contract for the person who signs it. Use only what the clauses say.
+Answer with JSON only:
+{"items":[{"label":"Notice period","value":"3 months to the end of a month","clause":"c7"}],
+ "money":[{"label":"Monthly rent (net cold)","value":"850 EUR","clause":"c3"}],
+ "dates":[{"label":"Start","value":"01.05.2027","clause":"c2"}]}
+Labels in English, short. Values short, numbers copied exactly. 3 to 6 items, up to 5 money lines, up to 4 dates. Every entry cites the clause id it comes from. Leave out what the contract does not say.`;
+
+type Term = { label: string; value: string; clause: string };
+
+export async function terms(ctx: Ctx) {
+  const m = helperModel();
+  const res = await complete(m, TERMS_SYSTEM, [{ type: "text", text: context(ctx) }], { json: true, maxTokens: 1500 });
+  const out = parseJson<{ items?: Term[]; money?: Term[]; dates?: Term[] }>(res.text);
+  const byId = new Map(ctx.clauses.map((c) => [c.id, c.text]));
+  // Keep an entry only if its clause exists and every number in it appears in that clause.
+  const ok = (t: Term) => {
+    const text = byId.get(t.clause);
+    if (!text || !t.value) return false;
+    const nums = String(t.value).match(/\d+(?:[.,]\d+)*/g) ?? [];
+    return nums.every((n) => text.includes(n));
+  };
+  const clean = (xs?: Term[]) => (xs ?? []).filter(ok).slice(0, 6);
+  return { items: clean(out.items), money: clean(out.money), dates: clean(out.dates), model: res.model, usd: cost(m, res.usage) };
+}

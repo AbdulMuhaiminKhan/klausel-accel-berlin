@@ -1,21 +1,37 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+type ContractType = "rental" | "employment" | "subscription";
 type Info = { title: string; severity: "high" | "medium"; why: string; law: string; ask: string };
 type Flag = { clause: string; flag: string | null; quote: string; note?: string; clauseText: string; info: Info | null };
+type Clause = { id: string; text: string };
 type Result = {
-  type: "rental" | "employment";
+  type: ContractType;
   flags: Flag[];
   dropped: unknown[];
-  clauses: { id: string; text: string }[];
+  clauses: Clause[];
   steps: { step: string; model: string; ms: number; usd: number }[];
   ms: number;
   usd: number;
   config: string;
   notice?: string;
-  error?: string;
 };
-type Sample = { id: string; title: string; text: string; type: string };
+type Sample = { id: string; title: string; text: string; type: ContractType };
+type Msg = { role: "user" | "assistant"; text: string; cites?: string[] };
+type Term = { label: string; value: string; clause: string };
+type Terms = { items: Term[]; money: Term[]; dates: Term[] };
+
+const TYPE_LABEL: Record<ContractType, string> = {
+  rental: "Rental contract",
+  employment: "Job contract",
+  subscription: "Subscription",
+};
+const SUGGEST: Record<ContractType, string[]> = {
+  rental: ["Do I have to repaint when I move out?", "How much deposit is allowed?", "Can I get out of this lease early?"],
+  employment: ["Is my overtime paid?", "How much holiday do I get?", "What happens if I quit after 4 months?"],
+  subscription: ["How do I cancel and by when?", "Can they raise the price?", "What if I get injured?"],
+};
+const STAGES = ["Reading pages", "Masking personal data", "Splitting clauses", "Checking 24 known problems", "Verifying quotes"];
 
 async function toDataUrl(file: File): Promise<string> {
   const bmp = await createImageBitmap(file);
@@ -40,32 +56,73 @@ function highlight(text: string, quote: string) {
   );
 }
 
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || "Something went wrong.");
+  return d as T;
+}
+
 export default function Home() {
-  const [tab, setTab] = useState<"photo" | "text" | "sample">("photo");
+  const [tab, setTab] = useState<"photo" | "text" | "sample">("sample");
+  const [kind, setKind] = useState<"auto" | ContractType>("auto");
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState(0);
   const [res, setRes] = useState<Result | null>(null);
+  const [terms, setTerms] = useState<Terms | null>(null);
   const [err, setErr] = useState("");
+  const [panel, setPanel] = useState<"ask" | "letter" | "doc">("ask");
+  const [focus, setFocus] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [q, setQ] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [letter, setLetter] = useState<{ subject: string; german: string; english: string } | null>(null);
+  const [letterLang, setLetterLang] = useState<"german" | "english">("german");
+  const [signed, setSigned] = useState<"before" | "after">("before");
+  const [writing, setWriting] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/dataset")
       .then((r) => r.json())
-      .then((d) => setSamples(d.contracts))
+      .then((d) => setSamples(d.samples ?? []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!busy) return;
+    setStage(0);
+    const t = setInterval(() => setStage((s) => Math.min(s + 1, STAGES.length - 1)), 2500);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  useEffect(() => {
+    chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight });
+  }, [msgs, asking]);
+
+  const ctx = (r: Result) => ({ type: r.type, clauses: r.clauses, flags: r.flags.map(({ clause, flag }) => ({ clause, flag })) });
 
   async function run() {
     setBusy(true);
     setErr("");
     setRes(null);
+    setTerms(null);
+    setMsgs([]);
+    setLetter(null);
+    setFocus(null);
     try {
-      const body = tab === "photo" ? { images } : { text };
-      const r = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Something went wrong.");
+      const body = { ...(tab === "photo" ? { images } : { text }), ...(kind === "auto" ? {} : { type: kind }) };
+      const d = await post<Result>("/api/check", body);
       setRes(d);
+      setPanel("ask");
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      post<Terms>("/api/terms", ctx(d))
+        .then(setTerms)
+        .catch(() => setTerms({ items: [], money: [], dates: [] }));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -73,21 +130,103 @@ export default function Home() {
     }
   }
 
+  async function ask(question: string) {
+    if (!res || !question.trim()) return;
+    const history = msgs.map(({ role, text }) => ({ role, text }));
+    setMsgs((m) => [...m, { role: "user", text: question }]);
+    setQ("");
+    setAsking(true);
+    try {
+      const d = await post<{ answer: string; cites: string[] }>("/api/ask", { ...ctx(res), question, history });
+      setMsgs((m) => [...m, { role: "assistant", text: d.answer, cites: d.cites }]);
+    } catch (e) {
+      setMsgs((m) => [...m, { role: "assistant", text: `Sorry, that didn't work: ${(e as Error).message}` }]);
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  async function writeLetter() {
+    if (!res) return;
+    setWriting(true);
+    setLetter(null);
+    try {
+      setLetter(await post("/api/letter", { ...ctx(res), stage: signed }));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setWriting(false);
+    }
+  }
+
+  function showClause(id: string) {
+    setFocus(id);
+    setPanel("doc");
+    setTimeout(() => document.getElementById(`clause-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30);
+  }
+
   const ready = tab === "photo" ? images.length > 0 : text.trim().length > 40;
   const flagged = new Set(res?.flags.map((f) => f.clause));
+  const high = res?.flags.filter((f) => f.info?.severity !== "medium").length ?? 0;
+  const med = (res?.flags.length ?? 0) - high;
+  const termRows = terms ? [...terms.dates, ...terms.money, ...terms.items] : [];
 
   return (
     <main>
-      <h1>Know what you&apos;re signing.</h1>
-      <p className="lede">
-        Photograph or paste a German rental or job contract. Klausel finds clauses that are likely invalid under German
-        law, quotes them, and tells you what to ask for instead. In English, in about 20 seconds.
-      </p>
+      <section className="hero">
+        <div>
+          <h1>
+            Know what you&apos;re signing. <em>Before</em> you sign.
+          </h1>
+          <p className="lede">
+            Klausel reads German contracts, finds clauses that are likely invalid under German law, explains them in plain
+            English, answers your questions and writes the letter asking for changes.
+          </p>
+          <div className="pills">
+            <span className="pill">Leases · Mietvertrag</span>
+            <span className="pill">Jobs · Arbeitsvertrag</span>
+            <span className="pill">Gym, mobile, internet</span>
+          </div>
+        </div>
+        <div className="trust">
+          <div>
+            <i>1</i>
+            <p style={{ margin: 0 }}>
+              <b>Snap, paste or pick a sample</b>
+              <span>Reads phone photos of up to 6 pages.</span>
+            </p>
+          </div>
+          <div>
+            <i>2</i>
+            <p style={{ margin: 0 }}>
+              <b>Only sourced problems, quoted word for word</b>
+              <span>24 known clause types, each with its law or court ruling.</span>
+            </p>
+          </div>
+          <div>
+            <i>3</i>
+            <p style={{ margin: 0 }}>
+              <b>Ask, then act</b>
+              <span>Chat about your contract and get a ready-to-send letter in German.</span>
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div className="card">
-        <div className="tabs" role="tablist">
-          {(["photo", "text", "sample"] as const).map((t) => (
-            <button key={t} className={`tab ${tab === t ? "on" : ""}`} onClick={() => setTab(t)} role="tab" aria-selected={tab === t}>
+        <p className="label">Contract type</p>
+        <div className="seg" role="group" aria-label="Contract type">
+          {(["auto", "rental", "employment", "subscription"] as const).map((k) => (
+            <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {k === "auto" ? "Detect for me" : TYPE_LABEL[k]}
+            </button>
+          ))}
+        </div>
+
+        <p className="label">Your contract</p>
+        <div className="seg" role="group" aria-label="Input">
+          {(["sample", "photo", "text"] as const).map((t) => (
+            <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t === "photo" ? "Photo of pages" : t === "text" ? "Paste text" : "Try a sample"}
             </button>
           ))}
@@ -95,32 +234,34 @@ export default function Home() {
 
         {tab === "photo" && (
           <label className="drop">
-            <div>Take a photo or choose up to 6 pages (JPG, PNG).</div>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              multiple
-              style={{ marginTop: 10 }}
-              onChange={async (e) => {
-                const files = Array.from(e.target.files ?? []).slice(0, 6);
-                setImages(await Promise.all(files.map(toDataUrl)));
-              }}
-            />
-            <div className="muted" style={{ marginTop: 10 }}>
-              No contract at hand? Use a sample photo:{" "}
+            <strong>Take a photo or choose up to 6 pages</strong>
+            JPG or PNG. Straight from your phone camera works.
+            <div>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                multiple
+                style={{ marginTop: 12 }}
+                onChange={async (e) => {
+                  const files = Array.from(e.target.files ?? []).slice(0, 6);
+                  setImages(await Promise.all(files.map(toDataUrl)));
+                }}
+              />
+            </div>
+            <div className="row" style={{ justifyContent: "center" }}>
+              <span className="muted">No contract at hand?</span>
               {["R01", "A01"].map((id) => (
                 <button
                   key={id}
-                  className="tab"
-                  style={{ marginLeft: 6 }}
+                  className="ghost"
                   onClick={async (e) => {
                     e.preventDefault();
                     const blob = await (await fetch(`/samples/${id}.png`)).blob();
                     setImages([await toDataUrl(new File([blob], `${id}.png`, { type: "image/png" }))]);
                   }}
                 >
-                  {id === "R01" ? "Lease" : "Job contract"}
+                  {id === "R01" ? "Sample lease photo" : "Sample job contract photo"}
                 </button>
               ))}
             </div>
@@ -139,75 +280,241 @@ export default function Home() {
         )}
 
         {tab === "sample" && (
-          <>
-            <select
-              onChange={(e) => setText(samples.find((s) => s.id === e.target.value)?.text ?? "")}
-              defaultValue=""
-              aria-label="Sample contract"
-            >
-              <option value="" disabled>
-                Choose a sample contract…
-              </option>
-              {samples.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.id} · {s.title}
+          <div className="inputs">
+            <div>
+              <select
+                onChange={(e) => {
+                  const s = samples.find((x) => x.id === e.target.value);
+                  setText(s?.text ?? "");
+                  if (s) setKind(s.type);
+                }}
+                defaultValue=""
+                aria-label="Sample contract"
+              >
+                <option value="" disabled>
+                  Choose a sample contract…
                 </option>
-              ))}
-            </select>
-            {text && <textarea value={text} onChange={(e) => setText(e.target.value)} style={{ marginTop: 10 }} aria-label="Contract text" />}
-          </>
+                {samples.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {TYPE_LABEL[s.type]} · {s.title} ({s.id})
+                  </option>
+                ))}
+              </select>
+              <p className="muted">All samples are invented, including names and account numbers.</p>
+            </div>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} aria-label="Contract text" placeholder="The sample appears here. You can edit it." />
+          </div>
         )}
 
         <div className="row">
           <button className="btn" disabled={!ready || busy} onClick={run}>
-            {busy ? (tab === "photo" ? "Reading and checking…" : "Checking…") : "Check contract"}
+            {busy ? "Checking…" : "Check contract"}
           </button>
-          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any model sees them.</span>
+          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them.</span>
         </div>
+        {busy && (
+          <div className="progress" aria-live="polite">
+            {STAGES.slice(tab === "photo" ? 0 : 1).map((s, i) => (
+              <span key={s} className={i <= stage ? "on" : ""}>
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
         {err && <div className="err">{err}</div>}
       </div>
 
       {res && (
-        <section>
-          <div className="summary">
-            <span className="big">
-              {res.flags.length === 0 ? "No red flags found" : `${res.flags.length} red flag${res.flags.length > 1 ? "s" : ""}`}
-            </span>
-            <span className="muted">
-              {res.type === "rental" ? "Rental contract" : "Employment contract"} · {res.clauses.length} clauses checked
-            </span>
+        <section className="results" ref={resultsRef}>
+          <div className="verdict">
+            <div>
+              <h2>
+                {res.flags.length === 0
+                  ? "No red flags found"
+                  : `${res.flags.length} clause${res.flags.length > 1 ? "s" : ""} to push back on`}
+              </h2>
+              <span className="muted">
+                {TYPE_LABEL[res.type]} · {res.clauses.length} clauses checked in {(res.ms / 1000).toFixed(1)} s
+              </span>
+            </div>
+            <div className="meter">
+              {high > 0 && <span className="chip">{high} likely invalid</span>}
+              {med > 0 && <span className="chip medium">{med} to check</span>}
+              {res.flags.length === 0 && <span className="chip ok">Looks fair</span>}
+            </div>
+          </div>
+          {res.notice && <p className="muted">{res.notice}</p>}
+
+          <div className="card terms">
+            <p className="label">Key terms at a glance</p>
+            {!terms && <p className="muted" style={{ margin: 0 }}>Pulling out dates, money and deadlines…</p>}
+            {terms && termRows.length === 0 && <p className="muted" style={{ margin: 0 }}>No key terms found.</p>}
+            {termRows.length > 0 && (
+              <div className="termgrid">
+                {termRows.map((t, i) => (
+                  <button key={i} className="term" onClick={() => showClause(t.clause)} title="Show the clause">
+                    <span>{t.label}</span>
+                    <b>{t.value}</b>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {res.flags.map((f, i) => (
-            <div key={i} className={`card flag ${f.info?.severity ?? "high"}`}>
-              <span className={`chip ${f.info?.severity ?? "high"}`}>{f.info?.severity === "medium" ? "Check this" : "Likely invalid"}</span>
-              <h3>{f.info?.title ?? "Possible problem"}</h3>
-              <blockquote>{highlight(f.clauseText, f.quote)}</blockquote>
-              {f.info ? (
-                <div className="kv">
-                  <b>Why</b>
-                  <span>{f.info.why}</span>
-                  <b>Law</b>
-                  <span>{f.info.law}</span>
-                  <b>Ask for</b>
-                  <span>{f.info.ask}</span>
+          <div className="grid2">
+            <div className="flags">
+              {res.flags.length === 0 && (
+                <div className="card allgood">
+                  <h3 style={{ marginTop: 0 }}>Nothing from our list of 24 known problems.</h3>
+                  <p className="muted">That doesn&apos;t make every clause fair. Ask Klausel about anything you&apos;re unsure of.</p>
                 </div>
-              ) : (
-                <p className="muted">{f.note}</p>
+              )}
+              {res.flags.map((f, i) => (
+                <div
+                  key={i}
+                  className={`card flag ${f.info?.severity ?? "high"} ${focus === f.clause ? "sel" : ""}`}
+                  onClick={() => showClause(f.clause)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && showClause(f.clause)}
+                >
+                  <span className={`chip ${f.info?.severity ?? "high"}`}>
+                    {f.info?.severity === "medium" ? "Check this" : "Likely invalid"}
+                  </span>
+                  <h3>{f.info?.title ?? "Possible problem"}</h3>
+                  <blockquote>{highlight(f.clauseText, f.quote)}</blockquote>
+                  {f.info ? (
+                    <div className="kv">
+                      <b>Why</b>
+                      <span>{f.info.why}</span>
+                      <b>Law</b>
+                      <span>{f.info.law}</span>
+                      <b>Ask for</b>
+                      <span>{f.info.ask}</span>
+                    </div>
+                  ) : (
+                    <p className="muted">{f.note}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="card panel">
+              <div className="tabs" role="tablist">
+                {(
+                  [
+                    ["ask", "Ask Klausel"],
+                    ["letter", "Draft a letter"],
+                    ["doc", "Full contract"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} role="tab" aria-selected={panel === k} onClick={() => setPanel(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+
+              {panel === "ask" && (
+                <div>
+                  <div className="chat" ref={chatRef} aria-live="polite">
+                    {msgs.length === 0 && (
+                      <p className="muted" style={{ margin: 0 }}>
+                        Ask anything about this contract, in English, German or your own language. Answers cite the clauses
+                        they rely on.
+                      </p>
+                    )}
+                    {msgs.map((m, i) => (
+                      <div key={i} className={`msg ${m.role === "user" ? "user" : "bot"}`}>
+                        {m.role === "assistant" ? m.text.replace(/\s*\[c\d+\]/g, "") : m.text}
+                        {m.cites && m.cites.length > 0 && (
+                          <div>
+                            {m.cites.map((c) => (
+                              <button key={c} className="cite" onClick={() => showClause(c)}>
+                                {c.replace("c", "Clause ")}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {asking && <div className="msg bot muted">Thinking…</div>}
+                  </div>
+                  <div className="suggest">
+                    {SUGGEST[res.type].map((s) => (
+                      <button key={s} onClick={() => ask(s)} disabled={asking}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  <form
+                    className="askrow"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      ask(q);
+                    }}
+                  >
+                    <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about this contract…" aria-label="Your question" />
+                    <button className="btn" disabled={asking || !q.trim()}>
+                      Ask
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {panel === "letter" && (
+                <div>
+                  {res.flags.length === 0 ? (
+                    <p className="muted">No red flags, so there&apos;s nothing to ask them to change.</p>
+                  ) : (
+                    <>
+                      <div className="seg" role="group" aria-label="Signed already?">
+                        <button aria-pressed={signed === "before"} onClick={() => setSigned("before")}>
+                          Not signed yet
+                        </button>
+                        <button aria-pressed={signed === "after"} onClick={() => setSigned("after")}>
+                          Already signed
+                        </button>
+                      </div>
+                      <button className="btn" onClick={writeLetter} disabled={writing}>
+                        {writing ? "Writing…" : letter ? "Write again" : "Write the letter"}
+                      </button>
+                      {letter && (
+                        <div style={{ marginTop: 16 }}>
+                          <div className="row" style={{ marginTop: 0, justifyContent: "space-between" }}>
+                            <div className="seg" style={{ margin: 0 }}>
+                              <button aria-pressed={letterLang === "german"} onClick={() => setLetterLang("german")}>
+                                German (send this)
+                              </button>
+                              <button aria-pressed={letterLang === "english"} onClick={() => setLetterLang("english")}>
+                                English
+                              </button>
+                            </div>
+                            <button className="ghost" onClick={() => navigator.clipboard.writeText(`${letter.subject}\n\n${letter[letterLang]}`)}>
+                              Copy
+                            </button>
+                          </div>
+                          <p style={{ fontWeight: 650, margin: "12px 0 6px" }}>{letter.subject}</p>
+                          <div className="letter">{letter[letterLang]}</div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {panel === "doc" && (
+                <div className="doc">
+                  {res.clauses.map((c) => (
+                    <div key={c.id} id={`clause-${c.id}`} className={`clause ${flagged.has(c.id) ? "hit" : ""} ${focus === c.id ? "focus" : ""}`}>
+                      <span className="cid">{c.id.replace("c", "#")}</span>
+                      {c.text}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-          ))}
+          </div>
 
-          <details>
-            <summary>Full contract with flagged clauses</summary>
-            {res.clauses.map((c) => (
-              <div key={c.id} className={`clause ${flagged.has(c.id) ? "hit" : ""}`}>
-                {c.text}
-              </div>
-            ))}
-          </details>
-
-          {res.notice && <p className="muted">{res.notice}</p>}
           <div className="steps">
             {res.steps.map((s, i) => (
               <div key={i}>
@@ -220,9 +527,9 @@ export default function Home() {
       )}
 
       <p className="note">
-        Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 18 known problems, each
-        backed by a statute or court ruling, and only when it can quote the clause word for word. Before you act, check
-        with a tenants&apos; association (Mieterverein), a trade union or a lawyer.
+        Klausel gives orientation, not legal advice. It only flags clause types from a fixed list of 24 known problems, each
+        backed by a statute or court ruling, and only when it can quote the clause word for word. Before you act, check with
+        a tenants&apos; association (Mieterverein), a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
         <br />
         Built by Abdul Muhaimin Khan for Accel AI Innovate Berlin.
       </p>
