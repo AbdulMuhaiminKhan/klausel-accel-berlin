@@ -83,7 +83,7 @@ export default function Compare() {
           <button className="btn" onClick={run} disabled={busy || a.trim().length < 40 || b.trim().length < 40}>
             {busy ? "Working…" : "Compare"}
           </button>
-          <span className="muted" aria-live="polite">{busy ? `${stage} This takes about half a minute.` : "Personal data is masked before any AI sees it. Nothing is stored."}</span>
+          <span className="muted" aria-live="polite">{busy ? `${stage} This takes about half a minute.` : "Personal data is masked before any AI sees it. Nothing is stored. If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt). Delete it any time."}</span>
         </div>
         {err && <div className="err">{err}</div>}
       </div>

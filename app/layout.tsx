@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Nav from "./_components/Nav";
 import ThemeToggle from "./_components/ThemeToggle";
+import { AccountMenu } from "./_components/Account";
 
 export const metadata: Metadata = {
   title: "Klausel · Contract red flags",
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link className="brand" href="/"><span className="dot" aria-hidden="true">§</span>Klausel</Link>
             <div className="navrow">
               <Nav />
+              <AccountMenu />
               <ThemeToggle />
             </div>
           </header>
