@@ -5,7 +5,7 @@
 //   4. check  - the model matches clauses to the fixed red-flag catalog and quotes them
 //   5. verify - flags whose quote is not in the clause, or whose id is unknown, are dropped
 import { BY_ID, CATALOG, type ContractType } from "./catalog";
-import { complete, cost, MODELS, type ModelRef, parseJson, type Usage } from "./llm";
+import { complete, cost, hasTokenFactory, MODELS, type ModelRef, parseJson, type Usage } from "./llm";
 
 export type Clause = { id: string; text: string };
 export type Flag = { clause: string; flag: string | null; quote: string; note?: string };
@@ -113,17 +113,19 @@ export async function checkContract(input: {
   const checker = input.checker ?? MODELS.checker;
   const mode = input.mode ?? "catalog";
 
+  // Until a Token Factory key is set, photos are read by the baseline model.
+  const reader = hasTokenFactory() ? MODELS.reader : MODELS.baseline;
   let text = input.text ?? "";
   if (input.images?.length) {
     const pages = await Promise.all(
       input.images.map((img) =>
-        complete(MODELS.reader, READ_PROMPT, [{ type: "image", dataUrl: img }, { type: "text", text: "Transcribe." }], {
+        complete(reader, READ_PROMPT, [{ type: "image", dataUrl: img }, { type: "text", text: "Transcribe." }], {
           maxTokens: 6000,
         }),
       ),
     );
     for (const p of pages)
-      steps.push({ step: "read", model: p.model, ms: p.ms, usage: p.usage, usd: cost(MODELS.reader, p.usage) });
+      steps.push({ step: "read", model: p.model, ms: p.ms, usage: p.usage, usd: cost(reader, p.usage) });
     text = [text, ...pages.map((p) => p.text)].filter(Boolean).join("\n\n");
   }
 

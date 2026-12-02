@@ -42,6 +42,8 @@ export const MODELS = {
   },
 } satisfies Record<string, ModelRef>;
 
+export const hasTokenFactory = () => Boolean(process.env.TF_API_KEY || process.env.NEBIUS_API_KEY);
+
 export const cost = (m: ModelRef, u: Usage) =>
   (u.inputTokens * m.priceIn + u.outputTokens * m.priceOut) / 1_000_000;
 
