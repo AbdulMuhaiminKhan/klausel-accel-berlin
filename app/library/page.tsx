@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { lawLink } from "@/lib/sources";
 import { loadLibrary, removeFromLibrary, type Saved, TYPE_LABEL } from "@/lib/ui";
 
 export default function Library() {
@@ -11,7 +12,12 @@ export default function Library() {
   if (items === null) return <main />;
   const total = items.reduce((a, x) => a + x.flags.length, 0);
   const counts = new Map<string, number>();
-  for (const x of items) for (const f of x.flags) counts.set(f.title, (counts.get(f.title) ?? 0) + 1);
+  const ids = new Map<string, string | null>();
+  for (const x of items)
+    for (const f of x.flags) {
+      counts.set(f.title, (counts.get(f.title) ?? 0) + 1);
+      if (!ids.get(f.title)) ids.set(f.title, f.flag);
+    }
   const common = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const riskiest = [...items].sort(
     (a, b) => b.flags.filter((f) => f.severity === "high").length - a.flags.filter((f) => f.severity === "high").length,
@@ -88,7 +94,17 @@ export default function Library() {
                 <ol className="common">
                   {common.map(([t, n]) => (
                     <li key={t}>
-                      <span>{t}</span>
+                      <span>
+                        {t}
+                        {lawLink(ids.get(t)) && (
+                          <>
+                            {" "}
+                            <a className="lawlink" href={lawLink(ids.get(t))!.url} target="_blank" rel="noopener noreferrer" title={lawLink(ids.get(t))!.title}>
+                              Read the law
+                            </a>
+                          </>
+                        )}
+                      </span>
                       <b>{n}×</b>
                     </li>
                   ))}
