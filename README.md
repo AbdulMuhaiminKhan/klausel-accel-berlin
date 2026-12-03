@@ -1,55 +1,151 @@
-# Klausel
+<div align="center">
 
-Find likely invalid clauses in German rental (Mietvertrag), job (Arbeitsvertrag) and subscription contracts before you sign. Then ask questions about them, draft the letter asking for changes, and compare two offers.
-Built for Accel AI Innovate: Berlin (2 Dec 2026) on open models via Nebius Token Factory.
+# § Klausel
+
+**Know what you're signing. Before you sign.**
+
+Klausel reads German rental, job and subscription contracts, finds clauses that are likely invalid under German law, explains them in plain English, redrafts them in fair German and writes the letter asking for changes.
+
+[![Live demo](https://img.shields.io/badge/live%20demo-klausel.vercel.app-1f3c9e)](https://klausel.vercel.app)
+[![Benchmark](https://img.shields.io/badge/benchmark-re--run%20live-1f3c9e)](https://klausel.vercel.app/eval)
+[![Pitch deck](https://img.shields.io/badge/pitch-deck-555)](https://klausel.vercel.app/deck)
+[![Model](https://img.shields.io/badge/model-NVIDIA%20Nemotron%203.5%20Super%20VL-76b900)](lib/llm.ts)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org)
+[![Built at](https://img.shields.io/badge/built%20at-Accel%20AI%20Innovate%20Berlin%202026-555)](#about)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <img src="docs/screenshots/home.png" alt="Klausel home page: a lease clause highlighted with a note that the deposit is likely invalid under § 551 BGB" width="860">
+</picture>
+
+</div>
+
+## The problem
+
+Every year hundreds of thousands of people move to Germany and, in their first weeks, sign a lease, a job contract and a phone or gym contract they can't fully read. Many leases still contain clauses that courts struck down years ago: rigid redecoration schedules, deposits above three months, blanket pet bans, waived rent-reduction rights. People pay for them because they don't know they're void. The usual options are a friend, a chatbot that may invent clauses, or a lawyer at €150 or more for a first consultation.
+
+## What it does
+
+Upload a PDF, photograph the pages or paste the text. In under a minute for a typical contract you get:
+
+| | |
+|---|---|
+| **Likely invalid clauses** | Checked against 45 issues German courts have already ruled on. Each flag quotes your contract word for word, names the statute or ruling, and says what to ask for instead. |
+| **A wider review** | The whole contract read the way a tenant advisor would: rent increase mechanisms, waived rights, keys and access, dates already in the past. Every point quotes the contract or it is not shown. |
+| **Fair wording** | A fair German redraft of any flagged clause, shown as tracked changes, with an English translation. |
+| **A negotiation letter** | Tick the points you care about and get one German letter to the landlord, employer or provider, with an English translation. |
+| **Key terms and dates** | Money, dates and notice periods at a glance, exported to your calendar with reminders. |
+| **Questions and comparison** | Ask about your contract and get answers that cite its clauses, or compare two offers side by side. |
+
+<p align="center">
+  <img src="docs/screenshots/flag-fair-wording.png" alt="A flagged move-out renovation clause with the law, what to ask for, and a fair redraft shown as tracked changes" width="49%">
+  <img src="docs/screenshots/letter.png" alt="The negotiation letter in German proposing the fair wording" width="49%">
+</p>
+
+A 44-second demo video is in [`public/demo/klausel-demo.mp4`](public/demo/klausel-demo.mp4).
 
 ## How it works
 
-1. **Read**: Nemotron VL transcribes photos of contract pages.
-2. **Mask**: IBANs, e-mails and phone numbers are masked before any model sees the text.
-3. **Split**: the contract is cut into numbered clauses (no model).
-4. **Check**: Nemotron matches clauses against a fixed catalog of 45 red-flag types, each with its statute or court ruling (`lib/catalog.ts`), and quotes the clause.
-5. **Verify**: a flag is kept only if its quote appears word for word in the clause and its id is in the catalog.
-6. **Wider review**: in parallel, Nemotron reads the whole contract (long ones in parts, side by side) like a tenant advisor and lists everything worth raising beyond the 45 rules: rent increase mechanisms, waived rights, access and keys, dates in the past. Each point needs a verified quote too. The verdict ("clarify before signing", "proceed with care", "looks standard") is computed from the verified points, not written by the model.
-7. **Fair wording**: on any flagged clause or review point, Nemotron redrafts the clause in fair German, shown as tracked changes against the original with an English translation. The letter then proposes that wording word for word.
-8. **Negotiation pack**: the user ticks the points they care about and Klausel writes one German letter to the landlord, employer or provider, with an English translation. Text PDFs are read in full (up to 40 pages); scans up to 6 pages.
-
-Source links collected with Tavily at build time; no contract text leaves for search. `scripts/sources.ts` searches each rule's own citation on gesetze-im-internet.de, dejure.org, the BGH, the BAG and Verbraucherzentrale, keeps a link only if it points at the cited section or case number (`data/sources.json`, 36 of 45 rules), and flag cards show it as "Read the law".
-
-## Why Nemotron 3.5 Super VL
-
-Every AI step in the product runs on one model, Nemotron 3.5 Super VL on Nebius Token Factory: reading phone photos of the pages, matching clauses to the catalog, redrafting clauses in fair wording, the contract chat, the letter, key terms and the offer comparison.
-
-- **Vision and reasoning in one model.** People have their contract on paper. One model reads the photo and does the legal matching, with no separate OCR service.
-- **Grounded, not free-form.** The model can only pick from 45 sourced rules and must quote the contract word for word; the verifier drops anything else.
-- **Cheap enough for consumers.** On our benchmark it costs $0.0027 per contract against $0.028 (about 10 times less) for Claude Opus 5.5 asked directly, with a higher F1 (1.00 against 0.96) and no legal clauses wrongly flagged (0% against 5.3%). On real templates and court-quoted clauses it catches less (13 of 17 against 14 of 17) and wrongly flags fewer valid clauses (2 of 8 against 5 of 8); see data/real-review.md.
-- **Open weights.** A tenant association or a relocation agency could run it themselves, so contracts never have to leave their servers.
-
-## Measuring it
-
-`lib/dataset.ts` generates 30 labelled contracts (91 invalid clauses, 76 legal "trap" clauses).
-`/eval` runs each setup on all 30 and reports F1, precision, recall, trap false-flag rate, median time and cost per contract.
-Setups compared: the Klausel pipeline on Nemotron, DeepSeek and Claude, and Claude or Nemotron "asked directly" like a chatbot.
-
-Photo benchmark: `scripts/make-photos.ts` renders the same 30 contracts as phone-style photos (tilted, unevenly lit, JPEG) in `data/photos`. The `nemotron-photo` and `claude-photo` setups must read the photo first, and also report the share of words read correctly.
+Every AI step runs on one open model, **NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory** (`lib/llm.ts`). Deterministic code does the parts a model shouldn't.
 
 ```
-npx tsx scripts/eval.ts nemotron,deepseek,claude-direct,claude
-npx tsx scripts/eval.ts nemotron-photo,claude-photo
+photo / PDF / text
+   │
+   ├─ 1. Read      Nemotron VL transcribes photos and scanned pages
+   ├─ 2. Mask      IBANs, e-mails and phone numbers removed before any model call   (code)
+   ├─ 3. Split     contract cut into numbered clauses                                (code)
+   ├─ 4. Check     clauses matched against 45 sourced red-flag rules, each with
+   │               "do not flag" counter-examples (lib/catalog.ts)
+   ├─ 5. Verify    a flag survives only if its quote is literally in the clause      (code)
+   ├─ 6. Review    whole contract reviewed in parallel parts, each point verified
+   └─ 7. Act       fair wording, negotiation letter, Q&A, comparison, calendar file
 ```
 
-Results are in `data/results.json` and on `/eval`. The test contracts are synthetic and written against the catalog, so real contracts will score lower.
+The verdict ("clarify before signing", "proceed with care", "looks standard") is computed from the verified points, not written by the model. Links to the law for 36 of the 45 rules were collected with Tavily at build time and kept only if they point at the cited section or case number (`scripts/sources.ts`, `data/sources.json`). No contract text is ever sent to search.
+
+## Results
+
+The same Nemotron model scores **F1 0.38 asked directly** and **0.99 to 1.00 inside Klausel**. The pipeline is the product.
+
+**Real contracts first**, because synthetic scores flatter us. 5 published contract templates plus 25 clauses quoted word for word in BGH and BAG rulings, labelled by the courts (17 invalid, 8 valid):
+
+| Setup | Invalid clauses caught | Valid clauses wrongly flagged | Cost of the run |
+|---|---|---|---|
+| Klausel on Nemotron | 13 of 17 | 2 of 8 | $0.27 |
+| Claude Opus 5.5 asked directly | 14 of 17 | 5 of 8 | $4.31 |
+
+Every miss and every flag is hand-checked in [`data/real-review.md`](data/real-review.md).
+
+**Synthetic benchmark.** 30 labelled contracts (15 leases, 15 job contracts) with 91 invalid clauses and 76 legal "trap" clauses that look suspicious but are fine. One run per setup on 2 Dec 2026, times are medians.
+
+| Setup | F1 | Traps wrongly flagged | Median time | Cost / contract |
+|---|---|---|---|---|
+| **Klausel on Nemotron 3.5 Super VL** (open) | **1.00** | **0%** | 5.7 s | **$0.0027** |
+| Klausel on DeepSeek V4.1 Flash (open) | 1.00 | 0% | 10.5 s | $0.0015 |
+| Klausel pipeline on Claude Opus 5.5 | 1.00 | 0% | 4.0 s | $0.019 |
+| Claude Opus 5.5 asked directly | 0.96 | 5.3% | 10.8 s | $0.028 |
+| Nemotron asked directly | 0.38 | 3.9% | 20.1 s | $0.0037 |
+| From phone photos: Nemotron reads and checks | 0.99 | 0% | 16.0 s | $0.0040 |
+| From phone photos: Claude reads and checks | 1.00 | 0% | 12.4 s | $0.051 |
+
+From tilted, unevenly lit phone photos Nemotron reads 99.9% of words correctly. Prices are list prices read on 2 Dec 2026 (Nemotron $0.30 / $0.90, DeepSeek $0.30 / $1.20, Claude Opus 5.5 $4 / $20 per million input / output tokens). Raw data: [`data/results.json`](data/results.json), [`data/real-results.json`](data/real-results.json).
+
+<p align="center">
+  <img src="docs/screenshots/benchmark.png" alt="The How we measured page with the benchmark table" width="760">
+</p>
+
+### Limits
+
+- The synthetic contracts are written against the catalog, so they are an easier test than real ones. Real recall is 13 of 17.
+- Each setup ran once; the real-world sample is small and the verdicts in `data/real-review.md` are our own reading, not a court's.
+- A short contract takes seconds. A 33-page lease takes about 50 seconds for the full review.
+- Klausel is orientation, not legal advice.
 
 ## Privacy
 
-Nothing is stored by default: you never need an account, and checks stay in your browser. Accounts are optional (Supabase, only when `NEXT_PUBLIC_SUPABASE_URL` is set). If you sign in and press Save, only the list of flags is stored (Supabase, Frankfurt): contract type, rule id, title, law, the quoted clause (max 300 characters) and any fair wording you generated. Never the contract text or the transcript. Row-level security limits each row to its owner. Delete it any time under My checks.
+- No account needed. Contracts are processed in memory and never stored on our side; saved checks stay in your browser.
+- IBANs, e-mails and phone numbers are masked before any model sees the text.
+- Optional sign-in (Supabase, Frankfurt) saves only the list of flags, never the contract text, with row-level security. Delete it any time.
+- Open weights mean a tenant association or relocation agency could run the model on its own servers.
 
-## Run
+## Run it locally
 
-```
+Requires Node.js 20.9+ and a Nebius Token Factory API key.
+
+```bash
 npm install
-cp .env.example .env.local   # add keys
-npm run dev
+cp .env.example .env.local   # add TF_API_KEY; the rest is optional
+npm run dev                  # http://localhost:3000
 ```
 
-Built by Abdul Muhaimin Khan. Orientation only, not legal advice.
+Benchmark and checks:
+
+```bash
+npx tsx scripts/selftest.ts                                   # offline sanity check, must stay F1 1
+npx tsx scripts/eval.ts nemotron,deepseek,claude-direct,claude
+npx tsx scripts/eval.ts nemotron-photo,claude-photo            # needs data/photos (scripts/make-photos.ts)
+npx tsx scripts/realtest.ts nemotron claude-direct             # needs template texts in data/real/templates (not committed)
+```
+
+`ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are only used for the baseline comparisons. `N8N_WEBHOOK_URL` points at the workflow in [`n8n/deadline-reminder.json`](n8n/deadline-reminder.json).
+
+## Project structure
+
+```
+app/            Next.js pages (check, compare, ask, library, eval) and API routes
+lib/            pipeline: catalog, check, review, llm, score, dataset, pdf, ics
+scripts/        eval, real-world test, self-test, photo renderer, source collector
+data/           benchmark results, real-world review, law links, market research
+n8n/            contract dates to calendar workflow
+supabase/       optional table for saved checks
+public/         sample contracts, pitch deck, demo video, poster
+```
+
+## Stack
+
+Next.js 16 and React 19 on Vercel, Nebius Token Factory (OpenAI-compatible API), NVIDIA Nemotron 3.5 Super VL, DeepSeek V4.1 Flash for comparison, pdf.js, n8n, Supabase, Tavily. Design notes are in [`DESIGN.md`](DESIGN.md).
+
+## About
+
+Built by **Abdul Muhaimin Khan** in one day at Accel AI Innovate: Berlin, 2 December 2026.
+Klausel gives orientation, not legal advice. For a binding answer, ask a Mieterverein, a trade union, the Verbraucherzentrale or a lawyer.
