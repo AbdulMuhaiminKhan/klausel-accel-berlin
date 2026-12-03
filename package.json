@@ -1,15 +1,23 @@
 {
   "name": "klausel",
-  "author": "",
+  "author": "Abdul Muhaimin Khan",
   "version": "1.0.0",
-  "description": "",
+  "description": "Flags likely invalid clauses in German rental, job and subscription contracts, on NVIDIA Nemotron via Nebius Token Factory.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
+  "keywords": [
+    "german-law",
+    "contracts",
+    "legal-tech",
+    "nemotron",
+    "nebius",
+    "llm",
+    "nextjs"
+  ],
   "license": "ISC",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -25,5 +33,10 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-  "private": true
+  "private": true,
+  "homepage": "https://klausel.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abdulmuhaiminkhan/klausel-accel-berlin"
+  }
 }
