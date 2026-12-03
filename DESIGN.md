@@ -14,4 +14,4 @@ Reading this as: a legal helper tool (Operate mode) for expats in Berlin and hac
 - **Theme.** Light and dark both supported; follows the system until the visitor uses the toggle, which is remembered on that device.
 - **Tap targets.** Every control is at least 44px tall.
 - **States.** Every async block has its own loading line saying what is happening, an error with a retry button, and an empty message that says what to do next. Status chips are sentence case, not tracked capitals.
-- **Copy.** Plain English, no em dashes, no hype words. Every legal claim cites a statute or ruling from the 24-rule catalogue. Samples are labelled as invented.
+- **Copy.** Plain English, no em dashes, no hype words. Every legal claim cites a statute or ruling from the 45-rule catalogue. Samples are labelled as invented.
