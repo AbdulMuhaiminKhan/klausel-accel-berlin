@@ -92,6 +92,7 @@ select { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid va
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
 .muted { color: var(--muted); font-size: 14px; }
 .err { color: var(--high); margin-top: 12px; font-size: 15px; }
+.liveoff { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 0 0 18px; font-size: 15px; }
 
 .progress { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .progress span { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--sunk); color: var(--muted); }

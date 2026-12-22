@@ -1,7 +1,7 @@
 // The shared shell around every AI route: limits first, then input checks, then the work.
 import { UserError } from "./errors";
 import { type Body, readBody } from "./input";
-import { asVisitor, type Bucket, checkBudget, countRequest } from "./limits";
+import { asVisitor, type Bucket, checkBudget, countRequest, liveChecksOff } from "./limits";
 
 export function errorResponse(e: unknown): Response {
   if (e instanceof UserError)
@@ -13,9 +13,14 @@ export function errorResponse(e: unknown): Response {
   return Response.json({ error: "Something went wrong on our side. Please try again in a moment." }, { status: 500 });
 }
 
-export const aiRoute = (bucket: Bucket, run: (body: Body) => Promise<object>) => async (req: Request) => {
+// `free` may answer without a model when live checks are off.
+export const aiRoute = (bucket: Bucket, run: (body: Body) => Promise<object>, free?: (body: Body) => object | null) => async (req: Request) => {
   try {
     const visitor = await countRequest(req.headers, bucket);
+    if (free && liveChecksOff()) {
+      const answer = free(await readBody(req));
+      if (answer) return Response.json(answer);
+    }
     await checkBudget(visitor);
     const body = await readBody(req);
     return Response.json(await asVisitor(visitor, () => run(body)));

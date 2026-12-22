@@ -5,6 +5,7 @@ import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
 import { contractName, post, saveToLibrary } from "@/lib/ui";
+import { LiveOffNotice, useLiveOff } from "./_components/LiveOff";
 import { SaveCheck } from "./_components/Account";
 
 type ContractType = "rental" | "employment" | "subscription";
@@ -21,6 +22,7 @@ type Result = {
   usd: number;
   config: string;
   notice?: string;
+  saved?: boolean; // a built-in example answered without AI
 };
 type Sample = { id: string; title: string; text: string; type: ContractType };
 type Msg = { role: "user" | "assistant"; text: string; cites?: string[] };
@@ -155,6 +157,7 @@ export default function Home() {
   const [calBusy, setCalBusy] = useState(false);
   const [fileNote, setFileNote] = useState("");
   const [calErr, setCalErr] = useState("");
+  const off = useLiveOff();
   const formRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
@@ -264,7 +267,7 @@ export default function Home() {
       const body = { ...(tab === "photo" ? { images } : { text }), ...(kind === "auto" ? {} : { type: kind }) };
       const d = await post<Result>("/api/check", body);
       setRes(d);
-      setPanel("ask");
+      setPanel(d.saved ? "doc" : "ask");
       if (tab !== "photo")
         saveToLibrary({
           name: contractName(text),
@@ -273,6 +276,7 @@ export default function Home() {
           flags: d.flags.map((f) => ({ flag: f.flag, title: f.info?.title ?? "Possible problem", severity: f.info?.severity ?? "high" })),
         });
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      if (d.saved) return;
       post<Terms>("/api/terms", ctx(d))
         .then(setTerms)
         .catch(() => setTerms({ items: [], money: [], dates: [] }));
@@ -355,7 +359,8 @@ export default function Home() {
     setTimeout(() => document.getElementById(`clause-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30);
   }
 
-  const ready = tab === "photo" ? images.length > 0 : text.trim().length > 40;
+  const isSample = samples.some((s) => s.text === text);
+  const ready = off ? tab === "sample" && isSample : tab === "photo" ? images.length > 0 : text.trim().length > 40;
   const flagged = new Set(res?.flags.map((f) => f.clause));
   const high = res?.flags.filter((f) => f.info?.severity !== "medium").length ?? 0;
   const med = (res?.flags.length ?? 0) - high;
@@ -413,6 +418,12 @@ export default function Home() {
 
       <p className="sect"><b>§ 1</b> Add your contract</p>
       <div className="card" ref={formRef} id="check">
+        {off && (
+          <LiveOffNotice>
+            Klausel can’t check your own contract at the moment. The built-in examples still work: they show the answers we
+            wrote for these invented contracts, and no AI runs.
+          </LiveOffNotice>
+        )}
         <p className="label">What kind of contract?</p>
         <div className="seg" role="group" aria-label="Contract type">
           {(["auto", "rental", "employment", "subscription"] as const).map((k) => (
@@ -424,7 +435,7 @@ export default function Home() {
 
         <p className="label">How do you want to add it?</p>
         <div className="seg" role="group" aria-label="Input">
-          {(["sample", "photo", "text"] as const).map((t) => (
+          {(off ? (["sample"] as const) : (["sample", "photo", "text"] as const)).map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t === "photo" ? "Photo or PDF" : t === "text" ? "Paste text" : "Try a sample"}
             </button>
@@ -526,11 +537,11 @@ export default function Home() {
 
         <div className="row">
           <button className="btn" disabled={!ready || busy} onClick={run}>
-            {busy ? "Checking…" : "Check contract"}
+            {busy ? "Checking…" : off ? "Show example result" : "Check contract"}
           </button>
           <span className="muted">Your contract is not stored. {tab === "photo" ? "Nemotron reads the pages first, then IBANs, e-mails and phone numbers are masked for every later step." : "IBANs, e-mails and phone numbers are masked before any AI sees them."}{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
         </div>
-        {busy && (
+        {busy && !off && (
           <div className="progress" aria-live="polite">
             {STAGES.slice(tab === "photo" ? 0 : 1).map((s, i) => (
               <span key={s} className={i <= stage ? "on" : ""}>
@@ -551,10 +562,10 @@ export default function Home() {
                 {headline}
               </h2>
               <span className="muted">
-                {TYPE_LABEL[res.type]} · {res.clauses.length} clauses checked in {(res.ms / 1000).toFixed(1)} s
+                {TYPE_LABEL[res.type]} · {res.saved ? `${res.clauses.length} clauses` : `${res.clauses.length} clauses checked in ${(res.ms / 1000).toFixed(1)} s`}
               </span>
               <span className="engine">
-                {engineName(res.steps)} · ${res.usd.toFixed(4)} for this check
+                {res.saved ? "Example result from our own labels, no AI used" : `${engineName(res.steps)} · $${res.usd.toFixed(4)} for this check`}
               </span>
             </div>
             <div className="meter">
@@ -566,8 +577,9 @@ export default function Home() {
             </div>
           </div>
           {res.notice && <p className="muted">{res.notice}</p>}
-          <SaveCheck type={res.type} title={`${TYPE_LABEL[res.type]}, ${res.flags.length} flag(s)`} flags={res.flags} fair={Object.values(rw).flatMap((r) => (r.data ? [r.data] : []))} />
+          {!res.saved && <SaveCheck type={res.type} title={`${TYPE_LABEL[res.type]}, ${res.flags.length} flag(s)`} flags={res.flags} fair={Object.values(rw).flatMap((r) => (r.data ? [r.data] : []))} />}
 
+          {!res.saved && (<>
           <div className="card terms">
             <h3 className="sub">Key terms at a glance</h3>
             {!terms && <p className="muted" style={{ margin: 0 }}>Pulling out dates, money and deadlines…</p>}
@@ -694,13 +706,15 @@ export default function Home() {
             )}
           </div>
 
-          <p className="sect" style={{ marginTop: 28 }}><b>§ 4</b> Clauses courts struck down, fair wording, questions and your letter</p>
+          </>)}
+
+          <p className="sect" style={{ marginTop: 28 }}><b>{res.saved ? "§ 3" : "§ 4"}</b> {res.saved ? "Clauses courts struck down" : "Clauses courts struck down, fair wording, questions and your letter"}</p>
           <div className="grid2">
             <div className="flags">
               {res.flags.length === 0 && (
                 <div className="card allgood">
                   <h3 style={{ marginTop: 0 }}>Nothing from our list of 45 known problems.</h3>
-                  <p className="muted">These are clauses courts have already struck down. The wider review above covers everything else worth asking about.</p>
+                  <p className="muted">These are clauses courts have already struck down.{res.saved ? "" : " The wider review above covers everything else worth asking about."}</p>
                 </div>
               )}
               {res.flags.map((f, i) => (
@@ -733,7 +747,7 @@ export default function Home() {
                     <p className="muted">{f.note}</p>
                   )}
                   <div className="row flagactions">
-                    {!rw[`f${i}`]?.data && !rw[`f${i}`]?.busy && (
+                    {!res.saved && !rw[`f${i}`]?.data && !rw[`f${i}`]?.busy && (
                       <button
                         className="btn small"
                         onClick={() => redraft(`f${i}`, f.clause, { title: f.info?.title ?? "Possible problem", why: f.info?.why, law: f.info?.law, ask: f.info?.ask, quote: f.quote })}
@@ -764,7 +778,7 @@ export default function Home() {
                     ["letter", "Draft a letter"],
                     ["doc", "Full contract"],
                   ] as const
-                ).map(([k, l]) => (
+                ).filter(([k]) => !res.saved || k === "doc").map(([k, l]) => (
                   <button key={k} role="tab" aria-selected={panel === k} onClick={() => setPanel(k)}>
                     {l}
                   </button>
