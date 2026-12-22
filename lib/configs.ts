@@ -13,3 +13,9 @@ export const CONFIGS: Record<string, { label: string; checker: ModelRef; mode: M
   "claude-photo": { label: "From photos · Claude reads and checks", checker: MODELS.baseline, reader: MODELS.baseline, mode: "catalog", photo: true },
   "nemotron-direct": { label: "Baseline · Nemotron asked directly", checker: MODELS.checker, mode: "generic" },
 };
+
+// Setups a visitor may run on the public benchmark page. The closed baselines cost about ten times
+// as much per contract, so on the live site they need ALLOW_CLOSED_EVAL=1.
+export const canRunLive = (name: string) =>
+  Object.hasOwn(CONFIGS, name) &&
+  (CONFIGS[name].checker.provider === "tokenfactory" || process.env.NODE_ENV !== "production" || process.env.ALLOW_CLOSED_EVAL === "1");

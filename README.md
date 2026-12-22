@@ -52,7 +52,7 @@ Every AI step runs on one open model, **NVIDIA Nemotron 3.5 Super VL on Nebius T
 photo / PDF / text
    │
    ├─ 1. Read      Nemotron VL transcribes photos and scanned pages
-   ├─ 2. Mask      IBANs, e-mails and phone numbers removed before any model call   (code)
+   ├─ 2. Mask      IBANs, e-mails and phone numbers removed before the check         (code)
    ├─ 3. Split     contract cut into numbered clauses                                (code)
    ├─ 4. Check     clauses matched against 45 sourced red-flag rules, each with
    │               "do not flag" counter-examples (lib/catalog.ts)
@@ -97,14 +97,15 @@ From tilted, unevenly lit phone photos Nemotron reads 99.9% of words correctly. 
 ### Limits
 
 - The synthetic contracts are written against the catalog, so they are an easier test than real ones. Real recall is 13 of 17.
-- Each setup ran once; the real-world sample is small and the verdicts in `data/real-review.md` are our own reading, not a court's.
+- Each setup ran once, so results vary between runs; the real-world sample is small and the verdicts in `data/real-review.md` are our own reading, not a court's.
 - A short contract takes seconds. A 33-page lease takes about 50 seconds for the full review.
 - Klausel is orientation, not legal advice.
 
 ## Privacy
 
 - No account needed. Contracts are processed in memory and never stored on our side; saved checks stay in your browser.
-- IBANs, e-mails and phone numbers are masked before any model sees the text.
+- IBANs, e-mails and phone numbers are masked before any model checks the text. Photos and scanned pages are the exception: Nemotron has to read the page first, so that one step sees them unmasked.
+- To limit abuse, requests are counted per visitor under a keyed hash of the IP address, which expires within a day.
 - Optional sign-in (Supabase, Frankfurt) saves only the list of flags, never the contract text, with row-level security. Delete it any time.
 - Open weights mean a tenant association or relocation agency could run the model on its own servers.
 
@@ -121,6 +122,7 @@ npm run dev                  # http://localhost:3000
 Benchmark and checks:
 
 ```bash
+npm test                                                      # limits, input checks, reported numbers (offline)
 npx tsx scripts/selftest.ts                                   # offline sanity check, must stay F1 1
 npx tsx scripts/eval.ts nemotron,deepseek,claude-direct,claude
 npx tsx scripts/eval.ts nemotron-photo,claude-photo            # needs data/photos (scripts/make-photos.ts)
@@ -129,11 +131,27 @@ npx tsx scripts/realtest.ts nemotron claude-direct             # needs template 
 
 `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are only used for the baseline comparisons. `N8N_WEBHOOK_URL` points at the workflow in [`n8n/deadline-reminder.json`](n8n/deadline-reminder.json).
 
+## Limits on the public site
+
+Every AI route checks these before calling a model (`lib/limits.ts`):
+
+| Limit | Default | Change it |
+|---|---|---|
+| Requests per visitor | 20 to 40 an hour per feature, 120 benchmark contracts a day | `LIMITS` in `lib/limits.ts` |
+| AI spending per visitor | $1 a day | `VISITOR_DAILY_BUDGET_USD` |
+| AI spending for the whole site | $5 a day | `DAILY_BUDGET_USD` (`0` switches the AI off) |
+| Contract length | 200,000 characters or 6 page photos | `lib/input.ts` |
+
+**On Vercel, connect a shared counter.** Server instances don't share memory, so without one each instance counts separately and the budgets are not a real cap. Add the Upstash Redis integration to the project and redeploy; the app picks up its keys by itself. Requests already running when a budget is reached still finish, so also set a spending limit at the model provider if it offers one.
+
+Visitors can run the open-model setups live on the benchmark page. The Claude and OpenAI baselines need `ALLOW_CLOSED_EVAL=1`.
+
 ## Project structure
 
 ```
 app/            Next.js pages (check, compare, ask, library, eval) and API routes
-lib/            pipeline: catalog, check, review, llm, score, dataset, pdf, ics
+lib/            pipeline: catalog, check, review, llm, score, dataset, pdf, ics; limits and input checks
+tests/          offline tests
 scripts/        eval, real-world test, self-test, photo renderer, source collector
 data/           benchmark results, real-world review, law links, market research
 n8n/            contract dates to calendar workflow

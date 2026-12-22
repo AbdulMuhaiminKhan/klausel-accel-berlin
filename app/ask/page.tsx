@@ -31,7 +31,7 @@ export default function Ask() {
       const d = await post<{ answer: string; rules: Rule[]; inScope: boolean }>("/api/qa", { question, history });
       setMsgs((m) => [...m, { role: "assistant", text: d.answer, rules: d.rules, inScope: d.inScope }]);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "assistant", text: `That didn't work: ${(e as Error).message}. Try again in a moment.` }]);
+      setMsgs((m) => [...m, { role: "assistant", text: `That didn't work: ${(e as Error).message}` }]);
     } finally {
       setBusy(false);
     }

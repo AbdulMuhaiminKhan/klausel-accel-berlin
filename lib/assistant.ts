@@ -2,6 +2,7 @@
 // asking for changes. It sees only the masked clauses and the verified flags.
 import { BY_ID, type ContractType, TYPE_NAMES } from "./catalog";
 import type { Clause } from "./check";
+import { UserError } from "./errors";
 import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, parseJson } from "./llm";
 
 export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackModel());
@@ -101,7 +102,7 @@ Answer with JSON only: {"german":"the full redrafted clause","english":"a faithf
 
 export async function rewrite(ctx: Ctx, clauseId: string, issue: { title: string; why?: string; law?: string; ask?: string; quote?: string }) {
   const clause = ctx.clauses.find((c) => c.id === clauseId);
-  if (!clause) throw new Error("That clause is not in this contract.");
+  if (!clause) throw new UserError("That clause is not in this contract.");
   const m = helperModel();
   const { out, res } = await completeJson<{ german: string; english: string; change: string }>(
     m,
@@ -120,7 +121,7 @@ Problem: ${issue.title}${issue.quote ? `\nProblem wording: "${issue.quote}"` : "
     1500,
   );
   const german = String(out.german ?? "").trim();
-  if (!german || german === clause.text.trim()) throw new Error("No fairer wording came back. Please try again.");
+  if (!german || german === clause.text.trim()) throw new UserError("No fairer wording came back. Please try again.", 502);
   return { clause: clause.id, original: clause.text, german, english: String(out.english ?? ""), change: String(out.change ?? ""), model: res.model, ms: res.ms, usd: cost(m, res.usage) };
 }
 

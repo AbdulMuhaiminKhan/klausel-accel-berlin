@@ -9,8 +9,9 @@ export const TYPE_LABEL: Record<ContractType, string> = {
 
 export async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const d = await r.json();
-  if (!r.ok || d.error) throw new Error(d.error || "Something went wrong.");
+  // The host answers some failures, such as an upload that is too large, without JSON.
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error(d.error || (r.status === 413 ? "That upload is too large. Try fewer pages or smaller photos." : "Something went wrong. Please try again."));
   return d as T;
 }
 

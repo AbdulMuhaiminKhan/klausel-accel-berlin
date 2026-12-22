@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import saved from "@/data/results.json";
 import { summarize, type ContractScore } from "@/lib/score";
 
-type Configs = Record<string, { label: string; model: string; mode: string }>;
+type Configs = Record<string, { label: string; model: string; mode: string; live?: boolean }>;
 type Saved = { ranAt?: string; runs?: Record<string, ContractScore[]>; configs?: Configs };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -65,6 +65,7 @@ export default function Eval() {
   const [progress, setProgress] = useState("");
   const [busy, setBusy] = useState(false);
   const s = saved as Saved;
+  const live = Object.entries(configs).filter(([, v]) => v.live);
 
   useEffect(() => {
     fetch("/api/dataset")
@@ -79,14 +80,22 @@ export default function Eval() {
   async function run() {
     setBusy(true);
     const out: Record<string, ContractScore[]> = {};
-    for (const cfg of Object.keys(pick).filter((k) => pick[k])) {
+    let stopped = "";
+    for (const cfg of live.map(([k]) => k).filter((k) => pick[k])) {
+      if (stopped) break;
       out[cfg] = [];
       let i = 0;
       const worker = async () => {
-        while (i < ids.length) {
+        while (i < ids.length && !stopped) {
           const id = ids[i++];
-          const r = await fetch("/api/eval", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, config: cfg }) });
-          out[cfg].push(await r.json());
+          const r = await fetch("/api/eval", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, config: cfg }) }).catch(() => null);
+          const d = await r?.json().catch(() => null);
+          // A refused request is not a score, so stop there and keep what already ran.
+          if (!r?.ok || !d) {
+            stopped = d?.error ?? "The benchmark stopped because the server didn’t answer. Please try again.";
+            return;
+          }
+          out[cfg].push(d);
           setProgress(`${configs[cfg]?.label}: ${out[cfg].length}/${ids.length}`);
           setRuns({ ...out });
         }
@@ -94,7 +103,7 @@ export default function Eval() {
       await Promise.all([worker(), worker(), worker(), worker()]);
     }
     setBusy(false);
-    setProgress("Done");
+    setProgress(stopped || "Done");
   }
 
   function download() {
@@ -123,14 +132,14 @@ export default function Eval() {
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Run the benchmark live</h3>
-        {Object.entries(configs).map(([k, v]) => (
+        {live.map(([k, v]) => (
           <label key={k} style={{ display: "block", fontSize: 14 }}>
             <input type="checkbox" checked={!!pick[k]} onChange={(e) => setPick({ ...pick, [k]: e.target.checked })} /> {v.label}{" "}
             <span className="muted">({v.model})</span>
           </label>
         ))}
         <div className="row">
-          <button className="btn" onClick={run} disabled={busy || !ids.length}>
+          <button className="btn" onClick={run} disabled={busy || !ids.length || !live.some(([k]) => pick[k])}>
             {busy ? "Running…" : `Run on ${ids.length} contracts`}
           </button>
           {Object.keys(runs).length > 0 && !busy && (

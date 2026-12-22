@@ -4,7 +4,7 @@ import { SAVE_NOTE } from "./_components/Account";
 import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
-import { contractName, saveToLibrary } from "@/lib/ui";
+import { contractName, post, saveToLibrary } from "@/lib/ui";
 import { SaveCheck } from "./_components/Account";
 
 type ContractType = "rental" | "employment" | "subscription";
@@ -136,13 +136,6 @@ function Redline({ state, onRetry, onLang }: { state: RwState; onRetry: () => vo
       </div>
     </div>
   );
-}
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const d = await r.json();
-  if (!r.ok || d.error) throw new Error(d.error || "Something went wrong.");
-  return d as T;
 }
 
 // Names the model that did the checking, in words a judge or user recognises.
@@ -535,7 +528,7 @@ export default function Home() {
           <button className="btn" disabled={!ready || busy} onClick={run}>
             {busy ? "Checking…" : "Check contract"}
           </button>
-          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them.{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
+          <span className="muted">Your contract is not stored. {tab === "photo" ? "Nemotron reads the pages first, then IBANs, e-mails and phone numbers are masked for every later step." : "IBANs, e-mails and phone numbers are masked before any AI sees them."}{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
         </div>
         {busy && (
           <div className="progress" aria-live="polite">

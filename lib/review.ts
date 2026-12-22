@@ -6,6 +6,7 @@ import type { ContractType } from "./catalog";
 import { chunkClauses, type Clause, locateQuote } from "./check";
 import { completeJson, cost, type Usage } from "./llm";
 import { helperModel } from "./assistant";
+import { UserError } from "./errors";
 
 export type Level = "high" | "medium" | "info";
 export type ReviewPoint = { title: string; clause: string; quote: string; why: string; ask: string; law?: string; level: Level };
@@ -68,7 +69,7 @@ export async function reviewContract(type: ContractType, clauses: Clause[]): Pro
       ).catch(() => null),
     ),
   );
-  if (runs.every((r) => r === null)) throw new Error("The wider review didn't come back. Please try again.");
+  if (runs.every((r) => r === null)) throw new UserError("The wider review didn't come back. Please try again.", 502);
 
   const steps: Review["steps"] = [];
   const points: ReviewPoint[] = [];

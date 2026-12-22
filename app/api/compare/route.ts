@@ -1,13 +1,7 @@
+import { aiRoute } from "@/lib/api";
 import { compare } from "@/lib/assistant";
+import { context } from "@/lib/input";
 
 export const maxDuration = 120;
 
-export async function POST(req: Request) {
-  try {
-    const { a, b } = await req.json();
-    if (!a?.clauses || !b?.clauses) return Response.json({ error: "Two checked contracts are needed." }, { status: 400 });
-    return Response.json(await compare(a, b));
-  } catch (e) {
-    return Response.json({ error: (e as Error).message }, { status: 500 });
-  }
-}
+export const POST = aiRoute("compare", async (b) => compare(context(b.a), context(b.b)));
