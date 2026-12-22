@@ -30,8 +30,18 @@ export const budgets = () => ({
   visitor: dollars(process.env.VISITOR_DAILY_BUDGET_USD, 1),
 });
 
-// A budget of 0 is the off switch. It needs no counter, so it holds on every server instance.
-export const liveChecksOff = () => budgets().site === 0 || budgets().visitor === 0;
+// LIVE_CHECKS_UNTIL (such as 2027-01-21) is the last day, in UTC, on which live checks run. It keeps
+// a prepaid credit from running into card charges. A date that can't be read counts as over.
+const pastLastDay = () => {
+  const day = process.env.LIVE_CHECKS_UNTIL?.trim();
+  if (!day) return false;
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(`${day}T23:59:59Z`) : NaN;
+  return !(Date.now() <= end);
+};
+
+// The off switch: a budget of 0, or the last day has passed. Neither needs a counter, so it holds
+// on every server instance.
+export const liveChecksOff = () => budgets().site === 0 || budgets().visitor === 0 || pastLastDay();
 
 // ---- counters ---------------------------------------------------------------
 

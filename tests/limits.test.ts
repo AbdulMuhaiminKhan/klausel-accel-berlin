@@ -115,6 +115,19 @@ test("a budget of 0 switches every AI route off", async () => {
   assert.equal(modelCalls.length, 0);
 });
 
+test("live checks stop after the last day, and an unreadable date stops them too", async () => {
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  try {
+    for (const [until, status] of [[day(0), 200], [day(5), 200], ["", 200], [day(-1), 503], ["21.01.2027", 503], ["2027-13-45", 503]] as const) {
+      env.LIVE_CHECKS_UNTIL = until;
+      assert.equal((await call("check", { text: lease })).status, status, until);
+    }
+    assert.equal(modelCalls.length, 3);
+  } finally {
+    delete env.LIVE_CHECKS_UNTIL;
+  }
+});
+
 test("the site budget stops every visitor once it is spent", async () => {
   env.DAILY_BUDGET_USD = "0.5";
   answer = () => ({ usage: { prompt_tokens: 2_000_000, completion_tokens: 0 } }); // $0.60
