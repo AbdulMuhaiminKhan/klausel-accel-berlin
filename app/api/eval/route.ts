@@ -1,12 +1,14 @@
-import { CONFIGS } from "@/lib/configs";
+import { aiRoute } from "@/lib/api";
+import { canRunLive } from "@/lib/configs";
 import { DATASET } from "@/lib/dataset";
+import { UserError } from "@/lib/errors";
 import { evalOne } from "@/lib/runEval";
 
 export const maxDuration = 300;
 
-export async function POST(req: Request) {
-  const { id, config } = (await req.json()) as { id: string; config: string };
-  const c = DATASET.find((x) => x.id === id);
-  if (!c || !CONFIGS[config]) return Response.json({ error: "unknown contract or config" }, { status: 400 });
-  return Response.json(await evalOne(c, config));
-}
+export const POST = aiRoute("eval", async (b) => {
+  const c = DATASET.find((x) => x.id === b.id);
+  if (!c || typeof b.config !== "string" || !canRunLive(b.config)) throw new UserError("This setup can’t be run live.");
+  const score = await evalOne(c, b.config);
+  return score.error ? { ...score, error: "This contract could not be checked." } : score;
+});

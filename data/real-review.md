@@ -1,6 +1,6 @@
 # Real-world test review
 
-Run date: see `date` in data/real-results.json. Configs: `nemotron` (Nemotron 3.5 Super VL via Nebius) and `claude-direct` (baseline only). Raw output: data/real-results.json.
+The current result is Klausel with 45 rules: **13 of 17** court-invalid clauses caught, 2 of 8 court-valid clauses wrongly flagged. An earlier run with 24 rules caught 10 of 17; it is kept below as history. Run date: see `date` in data/real-results.json, which holds the raw output of the current `nemotron` run and of `claude-direct` (Claude Opus 5.5, baseline only).
 
 ## What was tested
 
@@ -8,14 +8,67 @@ Run date: see `date` in data/real-results.json. Configs: `nemotron` (Nemotron 3.
 - Part B: 26 clauses quoted in BGH and BAG rulings (data/real/court.json): 18 held invalid, 8 held valid. Each is appended as "§ 99" to a template of the same type. One invalid clause is a subscription clause with no subscription template, so it errors in both configs. Scored: 17 invalid and 8 valid clauses.
 - The Haus & Grund template is a lease where a public body rents flats to house refugees, so some terms are commercial-lease terms, which makes some verdicts below less clear.
 
-## Summary lines (verbatim)
+## Current result (45 rules, 2 December 2026)
+
+| Config | Court-invalid clauses caught | Court-valid clauses flagged | Flags on 5 templates | Cost |
+|---|---|---|---|---|
+| `nemotron` | 13 of 17 | 2 of 8 | 5 | $0.27 |
+| `claude-direct` | 14 of 17 | 5 of 8 | 28 | $4.31 |
+
+`claude-direct` does not use the catalog, so it was not run again after the rules were added.
+
+**Still missed by Klausel (4):** BGH VIII ZR 48/09, BGH VIII ZR 243/03 and the two BGH VIII ZR 185/14 clauses. The last two have no rule: it was proposed and dropped as too prone to false alarms.
+
+**Wrongly flagged by Klausel (2):** BGH VIII ZR 351/04 (`decoration_fixed_schedule`) and BAG 10 AZR 152/07 (`cutoff_under_3_months`).
+
+**The 5 template flags, checked by hand.** Row numbers refer to the `claude-direct` table further down.
+
+| Template | Rule | Quoted clause (start) | Verdict | Reason |
+|---|---|---|---|---|
+| employment-ihk | double_written_form | Änderungen ... bedürfen der Schriftform; dies gilt auch für die Aufhebung der Schriftform | CORRECT | Double written-form clause, BAG 9 AZR 382/07 (row 4 below) |
+| rental-hausundgrund | opex_non_allocable | Kosten der Verwaltung, für Sicherheitsdienste, Beiträge zu Werbegemeinschaften | UNSURE | Void for housing (§ 556 Abs. 5 BGB); this lease calls itself commercial (row 17 below) |
+| rental-hausundgrund | rent_reduction_excluded | keine Minderung, soweit der Zustand bei Vertragsabschluss vorhanden war | UNSURE | Void for housing beyond § 536b (§ 536 Abs. 4 BGB); allowed in commercial leases |
+| rental-hausundgrund | rent_reduction_excluded | bei Verzug ist das Minderungsrecht ausgeschlossen | UNSURE | Same as above |
+| rental-hausundgrund | limitation_extended | Ersatzansprüche des Vermieters ... verjähren in 12 Monaten | UNSURE | Void for housing, BGH VIII ZR 13/17 (row 22 below); commercial status unclear |
+
+Counts: 1 CORRECT, 0 FALSE ALARM, 4 UNSURE. All four UNSURE flags would be correct in an ordinary residential lease.
+
+Weaknesses: one run, a small sample, and verdicts that are my own reading.
+
+### What changed from 24 to 45 rules
+
+21 rules were added (rental 10 to 17, employment 8 to 15, subscription 6 to 13). Each was proposed from research, then checked by a second reviewer whose default was to drop it; 15 of 36 proposals were dropped.
+
+| Metric | 24 rules | 45 rules |
+|---|---|---|
+| Synthetic F1 (30 contracts) | 1.00 | 1.00 |
+| Synthetic trap clauses flagged | 0 of 76 | 0 of 76 |
+| Synthetic cost per contract | $0.0021 | $0.0027 |
+| Synthetic median time | 6.2 s | 5.7 s |
+| Court-invalid clauses caught | 10 of 17 | 13 of 17 |
+| Court-valid clauses flagged | 2 of 8 | 2 of 8 (same two) |
+| Flags on 5 real templates | 0 | 5 |
+| Real test cost | $0.18 | $0.27 |
+
+Three more court-invalid clauses were caught, but only one of them is explained by a new rule:
+
+- BGH VIII ZR 242/13 (quota clause) is caught by the new `decoration_quota_clause`.
+- BAG 9 AZR 260/21 is caught by `training_repay_any_exit` and BGH VIII ZR 168/12 (ban on dogs and cats) by `pets_total_ban`. Both rules already existed and did not change, so these two are run-to-run variance.
+
+With one run per version, the step from 10 to 13 should not be read as the effect of the new rules alone.
+
+## First run (24 rules, superseded for Klausel)
+
+Everything from here on describes the run before the catalog was expanded. The `claude-direct` parts are still current. The raw `nemotron` output of this run is in the git history: `git show a6b0c0c:data/real-results.json`.
+
+### Summary lines (verbatim)
 
 ```
 nemotron {"templateFlags":0,"invalidCaught":"10/17","validFlagged":"2/8","errors":1,"usd":0.17946150000000005}
 claude-direct {"templateFlags":28,"invalidCaught":"14/17","validFlagged":"5/8","errors":1,"usd":4.305772}
 ```
 
-## Part A hand-check
+### Part A hand-check (first run)
 
 Nemotron raised 0 flags on all 5 templates, so there is nothing to check for it. claude-direct raised 28. Verdicts are my reading of German law and the quote in context, not legal advice. UNSURE means the question is open or depends on facts not in the text. claude-direct flags carry no catalog rule id (they come from the wider review), so each verdict is on the clause itself.
 
@@ -52,7 +105,7 @@ Nemotron raised 0 flags on all 5 templates, so there is nothing to check for it.
 
 Counts for claude-direct: 11 CORRECT, 3 FALSE ALARM, 14 UNSURE (28 total). Nemotron: 0 flags.
 
-## Part B
+### Part B (first run)
 
 Scoring: a flag counts when it lands on the clause that was added. Court labels cover the specific legal question in the ruling; a clause labelled valid may still have another weak point, so "valid flagged" is an upper bound on false alarms.
 
@@ -61,44 +114,11 @@ Scoring: a flag counts when it lands on the clause that was added. Court labels 
 | nemotron | 10/17 | 2/8 (BGH 351/04, BAG 152/07) | 1 (no subscription template) |
 | claude-direct | 14/17 | 5/8 (BGH 351/04, 137/15, 103/06; BAG 152/07, 621/08) | 1 (same) |
 
-- Nemotron: all 10 flags named the catalog rule the court decided on. Misses: BGH 242/13, BGH 48/09, BGH 243/03, BAG 260/21. The 2 clauses from BGH 185/14 have no catalog rule and were not flagged (expected).
+- Nemotron: all 10 flags named the catalog rule the court decided on. Misses: BGH 168/12, BGH 242/13, BGH 48/09, BGH 243/03, BAG 260/21. The 2 clauses from BGH 185/14 have no catalog rule and were not flagged (expected).
 - claude-direct: flags carry no catalog id, so I cannot confirm they hit the rule the court used. Misses: BGH 242/13, BGH 48/09, BAG 610/05.
 
-## Conclusion
+### Conclusion (first run)
 
 - Nemotron with the catalog is conservative: no flags on 5 real templates, 2/8 false alarms on court-valid clauses, and 10/17 court-invalid clauses caught, each on the right rule. It found none of the 11 claude-direct flags I judged correct (for example the double written-form clause, the burden-of-proof clause and the cure clause), because those are not in the 24-rule catalog.
 - claude-direct finds more, but its false-alarm rate on court-valid clauses is higher (5/8). In Part A, 3 of 28 flags are clear false alarms and about half are open legal questions. It cost 4.31 USD against 0.18 USD for nemotron.
 - Weaknesses of this test: small sample (5 templates, 25 scored clauses); court clauses are short and placed in an otherwise lawful template, which is easier than a full contract; Part A verdicts are mine, with 14 of 28 left UNSURE; the Haus & Grund template is not a typical tenant lease; court labels cover one legal issue each; the IHK URL in employment-template-source.txt came from a search summary and was not opened, though the downloaded file is the IHK template; claude-direct Part B matches were not checked by rule id; one run per config, so no variance estimate.
-
-## After the catalog expansion (2 December, 24 to 45 rules)
-
-21 rules were added (rental 10 to 17, employment 8 to 15, subscription 6 to 13). Each was proposed from research, then checked by a second reviewer whose default was to drop it; 15 of 36 proposals were dropped. Only `nemotron` was re-run; the `claude-direct` run above is unchanged.
-
-```
-nemotron {"templateFlags":5,"invalidCaught":"13/17","validFlagged":"2/8","errors":1,"usd":0.2681355}
-```
-
-| Metric | 24 rules | 45 rules |
-|---|---|---|
-| Synthetic F1 (30 contracts) | 1.00 | 1.00 |
-| Synthetic trap clauses flagged | 0 of 76 | 0 of 76 |
-| Synthetic cost per contract | $0.0021 | $0.0027 |
-| Synthetic median time | 6.2 s | 5.7 s |
-| Court-invalid clauses caught | 10 of 17 | 13 of 17 |
-| Court-valid clauses flagged | 2 of 8 | 2 of 8 (same two) |
-| Flags on 5 real templates | 0 | 5 |
-| Real test cost | $0.18 | $0.27 |
-
-Part B changes: BGH VIII ZR 242/13 (quota clause) is now caught by the new `decoration_quota_clause`. BAG 9 AZR 260/21 is now caught by the existing `training_repay_any_exit`, so that change is run-to-run variance, not a new rule. Still missed: BGH VIII ZR 48/09, BGH VIII ZR 243/03 and the two BGH VIII ZR 185/14 clauses (that rule was dropped as too prone to false alarms).
-
-Part A hand-check of the 5 new template flags:
-
-| Template | Rule | Quoted clause (start) | Verdict | Reason |
-|---|---|---|---|---|
-| employment-ihk | double_written_form | Änderungen ... bedürfen der Schriftform; dies gilt auch für die Aufhebung der Schriftform | CORRECT | Double written-form clause, BAG 9 AZR 382/07 (row 4 above) |
-| rental-hausundgrund | opex_non_allocable | Kosten der Verwaltung, für Sicherheitsdienste, Beiträge zu Werbegemeinschaften | UNSURE | Void for housing (§ 556 Abs. 5 BGB); this lease calls itself commercial (row 17 above) |
-| rental-hausundgrund | rent_reduction_excluded | keine Minderung, soweit der Zustand bei Vertragsabschluss vorhanden war | UNSURE | Void for housing beyond § 536b (§ 536 Abs. 4 BGB); allowed in commercial leases |
-| rental-hausundgrund | rent_reduction_excluded | bei Verzug ist das Minderungsrecht ausgeschlossen | UNSURE | Same as above |
-| rental-hausundgrund | limitation_extended | Ersatzansprüche des Vermieters ... verjähren in 12 Monaten | UNSURE | Void for housing, BGH VIII ZR 13/17 (row 22 above); commercial status unclear |
-
-Counts: 1 CORRECT, 0 FALSE ALARM, 4 UNSURE. All four UNSURE flags would be correct in an ordinary residential lease. Weaknesses are as above: one run, a small sample, and my own verdicts.

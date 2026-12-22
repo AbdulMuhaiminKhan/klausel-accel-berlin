@@ -1,6 +1,8 @@
 // Model calls. Open models run on Nebius Token Factory (OpenAI-compatible API).
 // Claude is only used as the closed-model baseline in the comparison.
 import Anthropic from "@anthropic-ai/sdk";
+import { UserError } from "./errors";
+import { recordSpend } from "./limits";
 
 export type Usage = { inputTokens: number; outputTokens: number };
 export type LlmResult = { text: string; usage: Usage; ms: number; model: string };
@@ -60,12 +62,16 @@ export const cost = (m: ModelRef, u: Usage) =>
 
 type Part = { type: "text"; text: string } | { type: "image"; dataUrl: string };
 
-export async function complete(
-  m: ModelRef,
-  system: string,
-  parts: Part[],
-  opts: { json?: boolean; maxTokens?: number } = {},
-): Promise<LlmResult> {
+type Options = { json?: boolean; maxTokens?: number };
+
+// Every model call goes through here, so what it cost always counts towards the daily budget.
+export async function complete(m: ModelRef, system: string, parts: Part[], opts: Options = {}): Promise<LlmResult> {
+  const res = await callModel(m, system, parts, opts);
+  await recordSpend(cost(m, res.usage));
+  return res;
+}
+
+async function callModel(m: ModelRef, system: string, parts: Part[], opts: Options): Promise<LlmResult> {
   const t0 = Date.now();
   if (m.provider === "anthropic") return { ...(await anthropicCall(m, system, parts, opts)), ms: Date.now() - t0 };
 
@@ -141,15 +147,18 @@ function stripThinking(text: string) {
 
 // Calls the model for a JSON answer; if the answer is cut off or not valid JSON, tries once more with more room.
 export async function completeJson<T>(m: ModelRef, system: string, parts: Part[], maxTokens: number): Promise<{ out: T; res: LlmResult }> {
-  let res = await complete(m, system, parts, { json: true, maxTokens });
+  const first = await complete(m, system, parts, { json: true, maxTokens });
   try {
-    return { out: parseJson<T>(res.text), res };
+    return { out: parseJson<T>(first.text), res: first };
   } catch {
-    res = await complete(m, system, parts, { json: true, maxTokens: maxTokens * 2 });
+    const second = await complete(m, system, parts, { json: true, maxTokens: maxTokens * 2 });
+    // Both calls were paid for, so both count in the time and cost shown.
+    const usage = { inputTokens: first.usage.inputTokens + second.usage.inputTokens, outputTokens: first.usage.outputTokens + second.usage.outputTokens };
+    const res = { ...second, usage, ms: first.ms + second.ms };
     try {
       return { out: parseJson<T>(res.text), res };
     } catch {
-      throw new Error("The model's answer came back incomplete. Please try again.");
+      throw new UserError("The model's answer came back incomplete. Please try again.", 502);
     }
   }
 }

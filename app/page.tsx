@@ -4,7 +4,7 @@ import { SAVE_NOTE } from "./_components/Account";
 import { lawLink } from "@/lib/sources";
 import { useEffect, useRef, useState } from "react";
 import { readPdf } from "@/lib/pdf";
-import { contractName, saveToLibrary } from "@/lib/ui";
+import { contractName, post, saveToLibrary } from "@/lib/ui";
 import { SaveCheck } from "./_components/Account";
 
 type ContractType = "rental" | "employment" | "subscription";
@@ -27,7 +27,7 @@ type Msg = { role: "user" | "assistant"; text: string; cites?: string[] };
 type Term = { label: string; value: string; clause: string };
 type Terms = { items: Term[]; money: Term[]; dates: Term[] };
 type Point = { title: string; clause: string; quote: string; why: string; ask: string; law?: string; level: "high" | "medium" | "info" };
-type Review = { verdict: "clarify" | "caution" | "standard"; points: Point[]; dropped: number; parts: number; ms: number; usd: number };
+type Review = { verdict: "clarify" | "caution" | "standard"; points: Point[]; dropped: number; parts: number; unread: number; ms: number; usd: number };
 const LEVEL: Record<Point["level"], string> = { high: "Raise before signing", medium: "Worth asking", info: "Good to know" };
 
 const TYPE_LABEL: Record<ContractType, string> = {
@@ -136,13 +136,6 @@ function Redline({ state, onRetry, onLang }: { state: RwState; onRetry: () => vo
       </div>
     </div>
   );
-}
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const d = await r.json();
-  if (!r.ok || d.error) throw new Error(d.error || "Something went wrong.");
-  return d as T;
 }
 
 // Names the model that did the checking, in words a judge or user recognises.
@@ -376,7 +369,7 @@ export default function Home() {
         ? "No clause matched our 45 known problems"
         : rHigh > 0
           ? `${rHigh} point${rHigh > 1 ? "s" : ""} to clarify before signing`
-          : rMed > 0
+          : rMed > 0 || review.unread > 0
             ? "Proceed with care"
             : "Looks standard";
 
@@ -535,7 +528,7 @@ export default function Home() {
           <button className="btn" disabled={!ready || busy} onClick={run}>
             {busy ? "Checking…" : "Check contract"}
           </button>
-          <span className="muted">Nothing is stored. IBANs, e-mails and phone numbers are masked before any AI sees them.{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
+          <span className="muted">Your contract is not stored. {tab === "photo" ? "Nemotron reads the pages first, then IBANs, e-mails and phone numbers are masked for every later step." : "IBANs, e-mails and phone numbers are masked before any AI sees them."}{accountsEnabled ? " " + SAVE_NOTE : ""}</span>
         </div>
         {busy && (
           <div className="progress" aria-live="polite">
@@ -630,7 +623,15 @@ export default function Home() {
                 </button>
               </div>
             )}
-            {review && review.points.length === 0 && <p className="muted">Nothing beyond standard terms stood out.</p>}
+            {review && review.unread > 0 && (
+              <div className="err" role="alert">
+                {review.unread} of {review.parts} parts of your contract could not be reviewed, so points may be missing.{" "}
+                <button className="ghost" onClick={() => startReview(res)}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {review && review.unread === 0 && review.points.length === 0 && <p className="muted">Nothing beyond standard terms stood out.</p>}
             {review && review.points.length > 0 && (
               <>
                 <ol className="points">

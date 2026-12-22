@@ -6,6 +6,7 @@ import type { ContractType } from "./catalog";
 import { chunkClauses, type Clause, locateQuote } from "./check";
 import { completeJson, cost, type Usage } from "./llm";
 import { helperModel } from "./assistant";
+import { UserError } from "./errors";
 
 export type Level = "high" | "medium" | "info";
 export type ReviewPoint = { title: string; clause: string; quote: string; why: string; ask: string; law?: string; level: Level };
@@ -14,6 +15,7 @@ export type Review = {
   points: ReviewPoint[];
   dropped: number;
   parts: number;
+  unread: number; // parts whose review did not come back
   steps: { step: string; model: string; ms: number; usage: Usage; usd: number }[];
   ms: number;
   usd: number;
@@ -68,7 +70,7 @@ export async function reviewContract(type: ContractType, clauses: Clause[]): Pro
       ).catch(() => null),
     ),
   );
-  if (runs.every((r) => r === null)) throw new Error("The wider review didn't come back. Please try again.");
+  if (runs.every((r) => r === null)) throw new UserError("The wider review didn't come back. Please try again.", 502);
 
   const steps: Review["steps"] = [];
   const points: ReviewPoint[] = [];
@@ -94,12 +96,15 @@ export async function reviewContract(type: ContractType, clauses: Clause[]): Pro
   const highs = points.filter((p) => p.level === "high").length;
   const mediums = points.filter((p) => p.level === "medium").length;
   // The verdict follows from the verified points, not from the model's mood.
-  const verdict = highs > 0 ? "clarify" : mediums > 0 ? "caution" : "standard";
+  // A contract that was only partly read never counts as standard.
+  const unread = runs.filter((r) => r === null).length;
+  const verdict = highs > 0 ? "clarify" : mediums > 0 || unread > 0 ? "caution" : "standard";
   return {
     verdict,
     points,
     dropped,
     parts: parts.length,
+    unread,
     steps,
     ms: Date.now() - t0,
     usd: steps.reduce((s, x) => s + x.usd, 0),

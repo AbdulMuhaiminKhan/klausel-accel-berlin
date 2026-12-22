@@ -1,11 +1,13 @@
 // The contract check pipeline:
 //   1. read   - Nemotron VL transcribes photos of contract pages (skipped for text)
-//   2. mask   - IBANs, e-mails and phone numbers are masked before any model sees them
+//   2. mask   - IBANs, e-mails and phone numbers are masked before any model checks the text
+//               (a photo has to be read first, so the reading step does see them)
 //   3. split  - the contract is cut into numbered clauses, without a model
 //   4. check  - the model matches clauses to the fixed red-flag catalog and quotes them
 //   5. verify - flags whose quote is not in the clause, or whose id is unknown, are dropped
 import { BY_ID, CATALOG, type ContractType } from "./catalog";
-import { complete, cost, fallbackModel, hasTokenFactory, MODELS, type ModelRef, parseJson, type Usage } from "./llm";
+import { UserError } from "./errors";
+import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, type ModelRef, type Usage } from "./llm";
 
 export type Clause = { id: string; text: string };
 export type Flag = { clause: string; flag: string | null; quote: string; note?: string };
@@ -23,8 +25,8 @@ export type CheckResult = {
 export function maskPii(text: string): string {
   return text
     .replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g, "[IBAN]")
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[E-MAIL]")
-    .replace(/(?:\+49|\b0)[\d\s/-]{7,}\d/g, "[PHONE]");
+    .replace(/[\w.+-]{1,64}@[\w-]{1,255}\.[\w.]+/g, "[E-MAIL]") // bounded, so long input stays fast
+    .replace(/(?:\+49|\(0|\b0)[\d\s/()-]{7,}\d/g, "[PHONE]");
 }
 
 export function detectType(text: string): ContractType {
@@ -170,15 +172,15 @@ export async function checkContract(input: {
   const parts = chunkClauses(clauses);
   const results = await Promise.all(
     parts.map((p) =>
-      complete(checker, system, [{ type: "text", text: p.map((c) => `[${c.id}] ${c.text}`).join("\n\n") }], { json: true, maxTokens: 4000 }),
+      completeJson<{ flags?: Flag[] }>(checker, system, [{ type: "text", text: p.map((c) => `[${c.id}] ${c.text}`).join("\n\n") }], 4000),
     ),
   );
   let raw: Flag[] = [];
-  for (const res of results) {
+  // An unreadable answer fails the check: reporting it as "nothing found" would be a false all-clear.
+  for (const { out, res } of results) {
     steps.push({ step: "check", model: res.model, ms: res.ms, usage: res.usage, usd: cost(checker, res.usage) });
-    try {
-      raw = raw.concat(parseJson<{ flags: Flag[] }>(res.text).flags ?? []);
-    } catch {}
+    if (!Array.isArray(out?.flags)) throw new UserError("The model's answer came back incomplete. Please try again.", 502);
+    raw = raw.concat(out.flags.filter((f) => f && typeof f === "object"));
   }
 
   const flags: Flag[] = [];
