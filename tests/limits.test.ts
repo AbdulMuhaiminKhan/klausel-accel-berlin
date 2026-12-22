@@ -228,6 +228,19 @@ test("provider errors are not shown to visitors", async () => {
   assert.doesNotMatch(JSON.stringify(e.body), /SECRET|Token Factory|401/);
 });
 
+test("a busy provider is tried again, then reported as busy", async () => {
+  answer = () => (modelCalls.length === 1 ? { status: 529 } : {});
+  assert.equal((await call("check", { text: lease })).status, 200);
+  assert.equal(modelCalls.length, 2);
+  modelCalls = [];
+  answer = () => ({ status: 529 });
+  const r = await call("check", { text: lease });
+  assert.equal(r.status, 503);
+  assert.match(r.body.error, /overloaded/);
+  assert.doesNotMatch(JSON.stringify(r.body), /SECRET|529/);
+  assert.equal(modelCalls.length, 3);
+});
+
 test("contact details typed into a question are masked", async () => {
   answer = () => ({ content: '{"answer":"ok"}' });
   await call("ask", { ...contract, question: "Can I write to anna@example.com?", history: [{ role: "user", text: "Call +49 (0)30 1234567" }] });

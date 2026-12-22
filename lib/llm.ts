@@ -62,6 +62,22 @@ export const cost = (m: ModelRef, u: Usage) =>
 
 type Part = { type: "text"; text: string } | { type: "image"; dataUrl: string };
 
+// A busy provider (529 "System is overloaded" at Token Factory, 503, 429) usually recovers within
+// seconds, so wait and try again before giving up.
+const BUSY = new Set([429, 503, 529]);
+const RETRY_BASE_MS = [1000, 3000];
+
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (!BUSY.has(res.status) || attempt >= RETRY_BASE_MS.length) return res;
+    await res.body?.cancel();
+    const asked = Number(res.headers.get("retry-after")) * 1000;
+    const backoff = RETRY_BASE_MS[attempt] * (1 + Math.random());
+    await new Promise((r) => setTimeout(r, asked > 0 ? Math.min(asked, 10_000) : backoff));
+  }
+}
+
 type Options = { json?: boolean; maxTokens?: number };
 
 // Every model call goes through here, so what it cost always counts towards the daily budget.
@@ -95,11 +111,15 @@ async function callModel(m: ModelRef, system: string, parts: Part[], opts: Optio
     ],
   };
   if (opts.json) body.response_format = { type: "json_object" };
-  const res = await fetch(`${base}/chat/completions`, {
+  const res = await fetchWithRetry(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify(body),
   });
+  if (BUSY.has(res.status)) {
+    console.error(`[llm] ${isOpenAi ? "OpenAI" : "Token Factory"} still answers ${res.status} after retries`);
+    throw new UserError("The AI service is overloaded right now. Please try again in a few minutes.", 503);
+  }
   if (!res.ok) throw new Error(`${isOpenAi ? "OpenAI" : "Token Factory"} ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return {
