@@ -6,6 +6,7 @@
 //   4. check  - the model matches clauses to the fixed red-flag catalog and quotes them
 //   5. verify - flags whose quote is not in the clause, or whose id is unknown, are dropped
 import { BY_ID, CATALOG, type ContractType } from "./catalog";
+import { UserError } from "./errors";
 import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, type ModelRef, type Usage } from "./llm";
 
 export type Clause = { id: string; text: string };
@@ -24,7 +25,7 @@ export type CheckResult = {
 export function maskPii(text: string): string {
   return text
     .replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g, "[IBAN]")
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[E-MAIL]")
+    .replace(/[\w.+-]{1,64}@[\w-]{1,255}\.[\w.]+/g, "[E-MAIL]") // bounded, so long input stays fast
     .replace(/(?:\+49|\(0|\b0)[\d\s/()-]{7,}\d/g, "[PHONE]");
 }
 
@@ -178,7 +179,8 @@ export async function checkContract(input: {
   // An unreadable answer fails the check: reporting it as "nothing found" would be a false all-clear.
   for (const { out, res } of results) {
     steps.push({ step: "check", model: res.model, ms: res.ms, usage: res.usage, usd: cost(checker, res.usage) });
-    if (Array.isArray(out.flags)) raw = raw.concat(out.flags);
+    if (!Array.isArray(out?.flags)) throw new UserError("The model's answer came back incomplete. Please try again.", 502);
+    raw = raw.concat(out.flags.filter((f) => f && typeof f === "object"));
   }
 
   const flags: Flag[] = [];

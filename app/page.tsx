@@ -27,7 +27,7 @@ type Msg = { role: "user" | "assistant"; text: string; cites?: string[] };
 type Term = { label: string; value: string; clause: string };
 type Terms = { items: Term[]; money: Term[]; dates: Term[] };
 type Point = { title: string; clause: string; quote: string; why: string; ask: string; law?: string; level: "high" | "medium" | "info" };
-type Review = { verdict: "clarify" | "caution" | "standard"; points: Point[]; dropped: number; parts: number; ms: number; usd: number };
+type Review = { verdict: "clarify" | "caution" | "standard"; points: Point[]; dropped: number; parts: number; unread: number; ms: number; usd: number };
 const LEVEL: Record<Point["level"], string> = { high: "Raise before signing", medium: "Worth asking", info: "Good to know" };
 
 const TYPE_LABEL: Record<ContractType, string> = {
@@ -369,7 +369,7 @@ export default function Home() {
         ? "No clause matched our 45 known problems"
         : rHigh > 0
           ? `${rHigh} point${rHigh > 1 ? "s" : ""} to clarify before signing`
-          : rMed > 0
+          : rMed > 0 || review.unread > 0
             ? "Proceed with care"
             : "Looks standard";
 
@@ -623,7 +623,15 @@ export default function Home() {
                 </button>
               </div>
             )}
-            {review && review.points.length === 0 && <p className="muted">Nothing beyond standard terms stood out.</p>}
+            {review && review.unread > 0 && (
+              <div className="err" role="alert">
+                {review.unread} of {review.parts} parts of your contract could not be reviewed, so points may be missing.{" "}
+                <button className="ghost" onClick={() => startReview(res)}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {review && review.unread === 0 && review.points.length === 0 && <p className="muted">Nothing beyond standard terms stood out.</p>}
             {review && review.points.length > 0 && (
               <>
                 <ol className="points">

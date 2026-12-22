@@ -204,3 +204,26 @@ test("an IPv6 household counts as one visitor", async () => {
 test("calendar dates of the wrong type are refused, not a crash", async () => {
   assert.equal((await call("remind", { dates: [{ label: 1, value: 2 }, null] })).status, 400);
 });
+
+test("an answer without a flag list is an error, not an all clear", async () => {
+  answer = () => ({ content: '[{"clause":"c2","flag":"deposit_over_3","quote":"Die Kaution beträgt vier Nettokaltmieten"}]' });
+  assert.equal((await call("check", { text: lease })).status, 502);
+});
+
+test("a partly failed review says so and is never called standard", async () => {
+  answer = () => (modelCalls.length === 1 ? { status: 500 } : { content: '{"points":[]}' });
+  const clauses = ["c1", "c2"].map((id) => ({ id, text: "Der Mieter zahlt. ".repeat(500) }));
+  const r = await call("review", { type: "rental", clauses });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.parts, r.body.unread, r.body.verdict], [2, 1, "caution"]);
+});
+
+test("masking the longest allowed text stays fast", async () => {
+  const { maskPii } = await import("../lib/check");
+  const { MAX_TEXT } = await import("../lib/input");
+  for (const text of ["a".repeat(MAX_TEXT), "a@" + "b".repeat(MAX_TEXT), "0".repeat(MAX_TEXT)]) {
+    const t = Date.now();
+    maskPii(text);
+    assert.ok(Date.now() - t < 1000);
+  }
+});
