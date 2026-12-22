@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import saved from "@/data/results.json";
 import { summarize, type ContractScore } from "@/lib/score";
+import { LiveOffNotice, useLiveOff } from "../_components/LiveOff";
 
 type Configs = Record<string, { label: string; model: string; mode: string; live?: boolean }>;
 type Saved = { ranAt?: string; runs?: Record<string, ContractScore[]>; configs?: Configs };
@@ -64,6 +65,7 @@ export default function Eval() {
   const [runs, setRuns] = useState<Record<string, ContractScore[]>>({});
   const [progress, setProgress] = useState("");
   const [busy, setBusy] = useState(false);
+  const off = useLiveOff();
   const s = saved as Saved;
   const live = Object.entries(configs).filter(([, v]) => v.live);
 
@@ -130,7 +132,8 @@ export default function Eval() {
         </div>
       )}
 
-      <div className="card">
+      {off && <LiveOffNotice>The benchmark can’t be run here at the moment. The results of our own run are above.</LiveOffNotice>}
+      {!off && <div className="card">
         <h3 style={{ marginTop: 0 }}>Run the benchmark live</h3>
         {live.map(([k, v]) => (
           <label key={k} style={{ display: "block", fontSize: 14 }}>
@@ -152,7 +155,7 @@ export default function Eval() {
         <div style={{ marginTop: 16 }}>
           <Table runs={runs} configs={configs} />
         </div>
-      </div>
+      </div>}
 
       <p className="note">
         F1 balances precision (flags that were real problems) and recall (real problems that were found). &quot;Legal traps

@@ -142,7 +142,9 @@ Every AI route checks these before calling a model (`lib/limits.ts`):
 | AI spending for the whole site | $5 a day | `DAILY_BUDGET_USD` (`0` switches the AI off) |
 | Contract length | 200,000 characters or 6 page photos | `lib/input.ts` |
 
-**On Vercel, connect a shared counter.** Server instances don't share memory, so without one each instance counts separately and the budgets are not a real cap. Add the Upstash Redis integration to the project and redeploy; the app picks up its keys by itself. Requests already running when a budget is reached still finish, so also set a spending limit at the model provider if it offers one.
+**The public demo has live checks switched off** (`DAILY_BUDGET_USD=0`), so visitors never use paid model credit. The built-in example contracts still open: they show our own labels for those invented contracts, and no model runs. To switch live checks on, set a budget above 0 and redeploy.
+
+**With a budget above 0 on Vercel, connect a shared counter.** Server instances don't share memory, so without one each instance counts separately and the budgets are not a real cap. Add the Upstash Redis integration to the project and redeploy; the app picks up its keys by itself. Requests already running when a budget is reached still finish, so also set a spending limit at the model provider if it offers one.
 
 Visitors can run the open-model setups live on the benchmark page. The Claude and OpenAI baselines need `ALLOW_CLOSED_EVAL=1`.
 

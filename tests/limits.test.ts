@@ -104,14 +104,46 @@ test("spending is recorded and the visitor's daily allowance ends it", async () 
   assert.equal(modelCalls.length, 2);
 });
 
-test("the site budget stops every visitor, on every AI route", async () => {
+test("a budget of 0 switches every AI route off", async () => {
   env.DAILY_BUDGET_USD = "0";
   for (const route of ["check", "review", "terms", "ask", "qa", "letter", "rewrite", "compare", "eval"]) {
     const r = await call(route, {});
-    assert.equal(r.status, 429, route);
-    assert.match(r.body.error, /budget for today/);
+    assert.equal(r.status, 503, route);
+    assert.match(r.body.error, /switched off/);
+  }
+  assert.equal((await call("check", { text: lease })).status, 503);
+  assert.equal(modelCalls.length, 0);
+});
+
+test("the site budget stops every visitor once it is spent", async () => {
+  env.DAILY_BUDGET_USD = "0.5";
+  answer = () => ({ usage: { prompt_tokens: 2_000_000, completion_tokens: 0 } }); // $0.60
+  assert.equal((await call("check", { text: lease })).status, 200);
+  const other = await call("terms", contract, "198.51.100.7");
+  assert.equal(other.status, 429);
+  assert.match(other.body.error, /budget for today/);
+  assert.equal(modelCalls.length, 1);
+});
+
+test("with live checks off, every sample shows its labels without a model", async () => {
+  env.DAILY_BUDGET_USD = "0";
+  const { GET } = await import("../app/api/dataset/route");
+  const { samples, contracts } = (await (await GET()).json()) as Json;
+  const gold = new Map(contracts.map((c: Json) => [c.id, c.gold.filter((g: Json) => g.label && g.label !== "trap").map((g: Json) => g.label)]));
+  gold.set("GYM", ["sub_initial_term_over_24", "sub_auto_renew_fixed", "sub_notice_over_1_month", "sub_strict_form", "sub_no_extraordinary_exit", "sub_unilateral_price_change"]);
+  gold.set("MOBIL", []);
+  assert.equal(samples.length, 8);
+  for (const s of samples) {
+    const r = await call("check", { text: s.text, type: s.type });
+    assert.equal(r.status, 200, s.id);
+    assert.equal(r.body.saved, true);
+    assert.deepEqual(r.body.flags.map((f: Json) => f.flag), gold.get(s.id), s.id);
+    for (const f of r.body.flags) assert.ok(f.info?.title && f.clauseText.includes(f.quote), s.id);
   }
   assert.equal(modelCalls.length, 0);
+  env.DAILY_BUDGET_USD = "5";
+  assert.equal((await call("check", { text: samples[0].text })).body.saved, undefined); // live again
+  assert.equal(modelCalls.length, 1);
 });
 
 test("every unreadable answer is paid for, retried once, and never reported as all clear", async () => {

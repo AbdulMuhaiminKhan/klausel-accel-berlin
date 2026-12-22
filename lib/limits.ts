@@ -30,6 +30,9 @@ export const budgets = () => ({
   visitor: dollars(process.env.VISITOR_DAILY_BUDGET_USD, 1),
 });
 
+// A budget of 0 is the off switch. It needs no counter, so it holds on every server instance.
+export const liveChecksOff = () => budgets().site === 0 || budgets().visitor === 0;
+
 // ---- counters ---------------------------------------------------------------
 
 type Add = { key: string; by: number; ttl: number };
@@ -130,6 +133,7 @@ export async function countRequest(headers: Headers, bucket: Bucket): Promise<st
 // Refuses new work once today's budget is spent. Calls already running still finish, so the real
 // total can end slightly above the budget.
 export async function checkBudget(visitor: string) {
+  if (liveChecksOff()) throw new UserError("Live checks are switched off on this site. The built-in examples still work.", 503);
   const [site, own] = await add(spendKeys(visitor).map((key) => ({ key, by: 0, ttl: DAY })));
   const { site: siteMax, visitor: visitorMax } = budgets();
   const left = untilTomorrow();

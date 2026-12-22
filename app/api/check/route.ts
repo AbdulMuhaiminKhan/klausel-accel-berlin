@@ -3,6 +3,7 @@ import { BY_ID } from "@/lib/catalog";
 import { checkContract } from "@/lib/check";
 import { CONFIGS } from "@/lib/configs";
 import { UserError } from "@/lib/errors";
+import { savedExample } from "@/lib/example";
 import { contractText, contractType, pageImages } from "@/lib/input";
 import { hasTokenFactory } from "@/lib/llm";
 
@@ -27,4 +28,4 @@ export const POST = aiRoute("check", async (b) => {
     info: f.flag ? BY_ID[f.flag] : null,
   }));
   return { ...r, flags, config: cfg.label, notice };
-});
+}, (b) => (typeof b.text === "string" ? savedExample(b.text) : null));

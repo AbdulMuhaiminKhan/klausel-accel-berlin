@@ -3,6 +3,7 @@ import { accountsEnabled } from "@/lib/supabase";
 import { SAVE_NOTE } from "../_components/Account";
 import { useEffect, useState } from "react";
 import { type ContractType, post, TYPE_LABEL } from "@/lib/ui";
+import { LiveOffNotice, useLiveOff } from "../_components/LiveOff";
 
 type Sample = { id: string; title: string; text: string; type: ContractType };
 type Checked = {
@@ -41,6 +42,7 @@ export default function Compare() {
   const [b, setB] = useState("");
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("");
+  const off = useLiveOff();
   const [err, setErr] = useState("");
   const [res, setRes] = useState<{ a: Checked; b: Checked; v: Verdict } | null>(null);
 
@@ -76,13 +78,14 @@ export default function Compare() {
     <main>
       <h1 className="page">Compare two offers</h1>
       <p className="lede">Two flats, two jobs or two gym deals? Klausel checks both and tells you which one asks less of you, clause by clause.</p>
+      {off && <LiveOffNotice>Klausel can’t compare contracts at the moment. The <a href="/">example contracts</a> still work.</LiveOffNotice>}
       <div className="card">
         <div className="inputs">
           <Side label="Offer A" text={a} setText={setA} samples={samples} />
           <Side label="Offer B" text={b} setText={setB} samples={samples} />
         </div>
         <div className="row">
-          <button className="btn" onClick={run} disabled={busy || a.trim().length < 40 || b.trim().length < 40}>
+          <button className="btn" onClick={run} disabled={busy || off || a.trim().length < 40 || b.trim().length < 40}>
             {busy ? "Working…" : "Compare"}
           </button>
           <span className="muted" aria-live="polite">{busy ? `${stage} This takes about half a minute.` : `Personal data is masked before any AI sees it. Nothing is stored.${accountsEnabled ? " " + SAVE_NOTE : ""}`}</span>
