@@ -34,14 +34,19 @@ export default function Library() {
 
   return (
     <main>
-      <h1 className="page">My contracts</h1>
+      <div className="pagehead">
+        <div className="wrap">
+      <h1>My contracts</h1>
       <p className="lede">Every contract you check is kept here, in this browser only. Nothing goes to a server.{accountsEnabled ? " " + SAVE_NOTE : ""}</p>
+        </div>
+      </div>
+      <div className="wrap body">
 
       {items.length === 0 ? (
-        <div className="card empty">
-          <h2 className="sub">No contracts yet</h2>
-          <p className="muted">Check a lease, job contract or subscription and it appears here, so you can come back to it.</p>
-          <a className="btn" href="/">
+        <div className="white reading">
+          <h2>No contracts yet</h2>
+          <p style={{ marginBottom: 20 }}>Check a lease, job contract or subscription and it appears here, so you can come back to it.</p>
+          <a className="btn" href="/#check">
             Check a contract
           </a>
         </div>
@@ -66,16 +71,16 @@ export default function Library() {
                     <button className="libitem" onClick={() => open(x)}>
                       <span className="libname">{x.name}</span>
                       <span className="muted">
-                        {TYPE_LABEL[x.type]} · {new Date(x.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                        {TYPE_LABEL[x.type]}, checked {new Date(x.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </span>
                       <span className="meter">
-                        {high > 0 && <span className="chip">{high} likely invalid</span>}
-                        {x.flags.length - high > 0 && <span className="chip medium">{x.flags.length - high} to check</span>}
-                        {x.flags.length === 0 && <span className="chip ok">Looks fair</span>}
+                        {high > 0 && <span className="status high">{high} likely invalid</span>}
+                        {x.flags.length - high > 0 && <span className="status medium">{x.flags.length - high} to check</span>}
+                        {x.flags.length === 0 && <span className="status ok">Looks fair</span>}
                       </span>
                     </button>
                     <button
-                      className="ghost small"
+                      className="linkish"
                       aria-label={`Remove ${x.name}`}
                       onClick={() => {
                         removeFromLibrary(x.id);
@@ -88,8 +93,8 @@ export default function Library() {
                 );
               })}
             </ul>
-            <aside className="card">
-              <h2 className="sub">Problems you keep meeting</h2>
+            <aside className="white">
+              <h2>Problems you keep meeting</h2>
               {common.length === 0 ? (
                 <p className="muted">None so far.</p>
               ) : (
@@ -116,6 +121,7 @@ export default function Library() {
           </div>
         </>
       )}
+      </div>
     </main>
   );
 }

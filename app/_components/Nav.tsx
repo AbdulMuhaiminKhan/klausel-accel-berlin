@@ -7,7 +7,7 @@ const LINKS = [
   ["/compare", "Compare"],
   ["/ask", "Ask"],
   ["/library", "My contracts"],
-  ["/eval", "How we measured"],
+  ["/eval", "Benchmark"],
 ] as const;
 
 export default function Nav() {

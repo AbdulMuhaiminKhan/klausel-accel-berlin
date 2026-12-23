@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { post } from "@/lib/ui";
 import { LiveOffNotice, useLiveOff } from "../_components/LiveOff";
 
@@ -18,10 +18,6 @@ export default function Ask() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const off = useLiveOff();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [msgs, busy]);
 
   async function ask(question: string) {
     if (!question.trim() || busy || off) return;
@@ -40,15 +36,21 @@ export default function Ask() {
   }
 
   return (
-    <main className="narrow">
-      <h1 className="page">Ask about German contracts</h1>
+    <main>
+      <div className="pagehead">
+        <div className="wrap">
+      <h1>Ask about German contracts</h1>
       <p className="lede">
         Questions about renting, your job contract or a subscription in Germany. Answers lean on the same 45 sourced rules
         the checker uses, and say when something depends on your case.
       </p>
+        </div>
+      </div>
+      <div className="wrap body">
+        <div className="reading stack">
       {off && <LiveOffNotice>Klausel can’t answer questions at the moment. The <a href="/">example contracts</a> still work.</LiveOffNotice>}
-      <div className="card">
-        <div className="chat tall" ref={box} aria-live="polite">
+      <div className="white">
+        <div className="chat tall" aria-live="polite">
           {msgs.length === 0 && (
             <div className="suggest" style={{ margin: 0 }}>
               {STARTERS.map((s) => (
@@ -60,20 +62,20 @@ export default function Ask() {
           )}
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.role === "user" ? "user" : "bot"}`}>
-              {m.inScope === false && <span className="chip medium" style={{ marginBottom: 6 }}>Outside what Klausel covers</span>}
+              {m.inScope === false && <span className="status medium">Outside what Klausel covers</span>}
               <div>{m.text}</div>
               {m.rules && m.rules.length > 0 && (
                 <div className="sources">
                   {m.rules.map((r) => (
                     <span key={r.id}>
-                      {r.title} · {r.law}
+                      {r.title}, {r.law}
                     </span>
                   ))}
                 </div>
               )}
             </div>
           ))}
-          {busy && <div className="msg bot muted">Looking it up…</div>}
+          {busy && <p className="muted">Looking it up…</p>}
         </div>
         <form
           className="askrow"
@@ -88,10 +90,11 @@ export default function Ask() {
           </button>
         </form>
       </div>
-      <p className="note">
-        Orientation, not legal advice. For anything with money or deadlines at stake, check with a Mieterverein, your trade
-        union, the Verbraucherzentrale or a lawyer. Have a contract? <a href="/">Check it clause by clause</a>.
+      <p>
+        Have the contract in front of you? <a href="/#check">Check it clause by clause</a>.
       </p>
+        </div>
+      </div>
     </main>
   );
 }

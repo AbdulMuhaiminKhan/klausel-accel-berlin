@@ -59,14 +59,14 @@ export function AccountMenu() {
         <Link href="/account" className="acct-mail" title="My checks">
           {user.email}
         </Link>
-        <button className="ghost small" onClick={() => supabase()?.auth.signOut()}>
+        <button className="ghost" onClick={() => supabase()?.auth.signOut()}>
           Sign out
         </button>
       </div>
     );
   return (
     <div className="acct">
-      <button className="ghost small" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
         Sign in
       </button>
       {open && (

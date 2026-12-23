@@ -6,8 +6,8 @@
 
 Klausel reads German rental, job and subscription contracts, finds clauses that are likely invalid under German law, explains them in plain English, redrafts them in fair German and writes the letter asking for changes.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-klausel.vercel.app-1f3c9e)](https://klausel.vercel.app)
-[![Benchmark](https://img.shields.io/badge/benchmark-re--run%20live-1f3c9e)](https://klausel.vercel.app/eval)
+[![Live demo](https://img.shields.io/badge/live%20demo-klausel.vercel.app-1d3fbf)](https://klausel.vercel.app)
+[![Benchmark](https://img.shields.io/badge/benchmark-re--run%20live-1d3fbf)](https://klausel.vercel.app/eval)
 [![Pitch deck](https://img.shields.io/badge/pitch-deck-555)](https://klausel.vercel.app/deck)
 [![Model](https://img.shields.io/badge/model-NVIDIA%20Nemotron%203.5%20Super%20VL-76b900)](lib/llm.ts)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org)
@@ -15,7 +15,7 @@ Klausel reads German rental, job and subscription contracts, finds clauses that 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
-  <img src="docs/screenshots/home.png" alt="Klausel home page: a lease clause highlighted with a note that the deposit is likely invalid under § 551 BGB" width="860">
+  <img src="docs/screenshots/home.png" alt="Klausel home page: a sample lease with three clauses highlighted and a note that the move-out renovation clause is likely invalid under § 307 BGB" width="860">
 </picture>
 
 </div>
@@ -42,7 +42,7 @@ Upload a PDF, photograph the pages or paste the text. In under a minute for a ty
   <img src="docs/screenshots/letter.png" alt="The negotiation letter in German proposing the fair wording" width="49%">
 </p>
 
-A 44-second demo video is in [`public/demo/klausel-demo.mp4`](public/demo/klausel-demo.mp4).
+A 41-second demo video is in [`public/demo/klausel-demo.mp4`](public/demo/klausel-demo.mp4).
 
 ## How it works
 
