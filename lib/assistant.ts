@@ -88,7 +88,9 @@ export async function letter(ctx: Ctx, stage: "before" | "after") {
     ],
     3000,
   );
-  return { ...out, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
+  // The clause ids are ours, not the contract's, so they must not reach the other side.
+  const tidy = (t: string) => String(t ?? "").replace(/\s*[[(]c\d+[\])]/g, "");
+  return { subject: tidy(out.subject), german: tidy(out.german), english: tidy(out.english), model: res.model, ms: res.ms, usd: cost(m, res.usage) };
 }
 
 // ---- fair rewrite of one clause --------------------------------------------------
