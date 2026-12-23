@@ -2,7 +2,7 @@
 // tenant advisor would and lists every clause worth raising before signing. Long contracts are
 // cut into parts that are reviewed in parallel. Each point must quote the contract; points whose
 // quote is not found are dropped, the same verifier the catalog check uses.
-import type { ContractType } from "./catalog";
+import { CATALOG, type ContractType } from "./catalog";
 import { chunkClauses, type Clause, locateQuote } from "./check";
 import { completeJson, cost, type Usage } from "./llm";
 import { helperModel } from "./assistant";
@@ -36,6 +36,12 @@ const TOPICS: Record<ContractType, string> = {
     "minimum term, renewal, notice period and form, price changes, fees, pausing and moving, liability, data use",
 };
 
+// The catalog's own "do not flag" notes, so the wider review does not contradict the rule check.
+const lawful = (type: ContractType) =>
+  CATALOG.filter((r) => r.type === type)
+    .map((r) => `- ${r.title}: ${r.notFlag}`)
+    .join("\n");
+
 const system = (type: ContractType, part: number, parts: number, today: string) => `You are a careful advisor reviewing a German ${KIND[type]} for the ${PARTY[type]}, like a Mieterverein or consumer advice centre would before the person signs.
 This is part ${part} of ${parts} of the contract. Today is ${today}.
 Go wider than obvious illegality. List every clause in this part that the ${PARTY[type]} should understand, question or negotiate. Look at: ${TOPICS[type]}. Also flag dates that are already in the past or inconsistent.
@@ -49,7 +55,10 @@ Rules:
 - "why": 1 to 2 plain English sentences. Say "may" or "likely" when it depends on facts.
 - "law": the statute or court ruling only if you are sure (e.g. "§ 536 Abs. 4 BGB"), else "".
 - "ask": one sentence the ${PARTY[type]} can ask or request in writing.
+- The versions listed under "Usually lawful" are not "high" or "medium" on their own. Leave them out, or list them as "info" if they are important to know. Rate the clause higher only for something else it says, and name that in "why".
 - At most 6 points for this part, most important first. Be brief. Skip boilerplate that is plainly fine.
+Usually lawful:
+${lawful(type)}
 Answer with JSON only: {"points":[{"clause":"c12","level":"high","title":"...","quote":"...","why":"...","law":"","ask":"..."}]}
 If nothing in this part is worth raising, answer {"points":[]}.`;
 

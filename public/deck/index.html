@@ -334,10 +334,10 @@ aside.notes { display: none; }
     <div><b>0.96, ~10&times; cost</b>Claude Opus 5.5 asked directly, against Klausel on Nemotron</div>
     <div class="k"><b>13 of 17</b>real court-invalid clauses caught; 2 of 8 valid ones wrongly flagged (Claude direct: 14 of 17, 5 of 8)</div>
   </div>
-  <p class="resp"><b>Responsible by design:</b> nothing stored, personal data masked before any model call, orientation not legal advice. Test contracts are synthetic, so 1.00 is a ceiling.</p>
+  <p class="resp"><b>Responsible by design:</b> nothing stored, IBANs, e-mails and phone numbers masked before the check (photos are read by the model first), orientation not legal advice. Test contracts are synthetic, so 1.00 is a ceiling.</p>
   <aside class="notes">
     <p class="t">2:50 to 4:00 &middot; How it works, numbers, the ask</p>
-    <p>How it works. Nemotron reads the photo. Phone numbers, e-mails and IBANs are masked before any model call. The contract is split into clauses and matched against 45 rules, each with a legal source. Then a quote check drops any flag whose text is not literally in the contract. Last, Nemotron writes the fair wording and the letter. Every AI step runs on Nemotron on Nebius Token Factory.</p>
+    <p>How it works. Nemotron reads the photo. Phone numbers, e-mails and IBANs are then masked in the text, before the check. A photo itself reaches the model unmasked. The contract is split into clauses and matched against 45 rules, each with a legal source. Then a quote check drops any flag whose text is not literally in the contract. Last, Nemotron writes the fair wording and the letter. Every AI step runs on Nemotron on Nebius Token Factory.</p>
     <p>We measured it. On 30 test contracts, Nemotron asked directly scores F1 0.38. Inside Klausel the same model scores 1.00, and flags none of the 76 legal look-alikes. Claude Opus asked directly scores 0.96 at about ten times the cost. Our test contracts are synthetic, so on real clauses from German court rulings Klausel caught 13 of 17 and wrongly flagged 2 of 8 valid ones. Claude caught 14 and wrongly flagged 5.</p>
     <p>Nothing is stored, and Klausel says plainly that it is orientation, not legal advice.</p>
     <p>Our ask: vote for the gap, 0.38 to 1.00 on the same open model. And if you work with a tenant association or an HR team, talk to us after. We want to test Klausel on real contracts with you.</p>
