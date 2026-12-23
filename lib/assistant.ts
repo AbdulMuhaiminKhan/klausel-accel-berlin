@@ -2,6 +2,7 @@
 // asking for changes. It sees only the masked clauses and the verified flags.
 import { BY_ID, type ContractType, TYPE_NAMES } from "./catalog";
 import type { Clause } from "./check";
+import { clauseTags, readableAnswer, resolveCites } from "./cite";
 import { UserError } from "./errors";
 import { complete, completeJson, cost, fallbackModel, hasTokenFactory, MODELS, parseJson } from "./llm";
 
@@ -10,18 +11,18 @@ export const helperModel = () => (hasTokenFactory() ? MODELS.checker : fallbackM
 type Point = { clause: string; title: string; quote: string; ask: string; law?: string };
 type Ctx = { type: ContractType; clauses: Clause[]; flags: { clause: string; flag: string | null }[]; points?: Point[]; proposals?: { clause: string; german: string }[] };
 
-function context({ type, clauses, flags }: Ctx) {
+function context({ type, clauses, flags }: Ctx, tag = (id: string) => id) {
   const flagged = flags
     .map((f) => {
       const info = f.flag ? BY_ID[f.flag] : null;
-      return info ? `- [${f.clause}] ${info.title} (${info.law}): ${info.why}` : null;
+      return info ? `- [${tag(f.clause)}] ${info.title} (${info.law}): ${info.why}` : null;
     })
     .filter(Boolean)
     .join("\n");
   return `Contract type: ${TYPE_NAMES[type]}
 
 Clauses:
-${clauses.map((c) => `[${c.id}] ${c.text}`).join("\n")}
+${clauses.map((c) => `[${tag(c.id)}] ${c.text}`).join("\n")}
 
 Red flags already verified:
 ${flagged || "- none"}`;
@@ -30,15 +31,16 @@ ${flagged || "- none"}`;
 const ASK_SYSTEM = `You are Klausel, a careful legal orientation assistant for people in Germany who signed or are about to sign a contract.
 Answer the user's question about THIS contract in the language the user writes in, in plain words, in at most 150 words.
 Rules:
-- Base every statement about the contract on its clauses and cite them like [c4]. Never invent clauses.
+- Base every statement about the contract on its clauses and cite them with the label in front of the clause, copied exactly, like [§4]. Never invent clauses.
 - You may explain general German consumer, tenancy and employment rules, but say "usually" where details depend on the case.
 - If the answer depends on facts you don't have, say which facts.
 - For decisions with money or deadlines at stake, suggest checking with a Mieterverein, a trade union, a consumer advice centre (Verbraucherzentrale) or a lawyer.
 - Never claim to be a lawyer. This is orientation, not legal advice.
-Answer with JSON only: {"answer":"...","cites":["c4"]}`;
+Answer with JSON only: {"answer":"...","cites":["§4"]}`;
 
 export async function ask(ctx: Ctx, question: string, history: { role: "user" | "assistant"; text: string }[]) {
   const m = helperModel();
+  const tags = clauseTags(ctx.clauses);
   const convo = history
     .slice(-6)
     .map((h) => `${h.role === "user" ? "User" : "Klausel"}: ${h.text}`)
@@ -46,16 +48,14 @@ export async function ask(ctx: Ctx, question: string, history: { role: "user" | 
   const res = await complete(
     m,
     ASK_SYSTEM,
-    [{ type: "text", text: `${context(ctx)}\n\nConversation so far:\n${convo || "(none)"}\n\nUser question: ${question}` }],
+    [{ type: "text", text: `${context(ctx, (id) => tags.get(id) ?? id)}\n\nConversation so far:\n${convo || "(none)"}\n\nUser question: ${question}` }],
     { json: true, maxTokens: 1500 },
   );
   let out: { answer: string; cites?: string[] } = { answer: res.text, cites: [] };
   try {
     out = parseJson(res.text);
   } catch {}
-  const ids = new Set(ctx.clauses.map((c) => c.id));
-  const cites = (out.cites ?? []).filter((c) => ids.has(c));
-  return { answer: out.answer, cites, model: res.model, ms: res.ms, usd: cost(m, res.usage) };
+  return { answer: readableAnswer(String(out.answer ?? "")), cites: resolveCites(out.cites, tags), model: res.model, ms: res.ms, usd: cost(m, res.usage) };
 }
 
 const LETTER_SYSTEM = `You write short, polite, firm letters in German for a consumer, tenant or employee who asks the other party to change or delete invalid contract clauses before or after signing.
