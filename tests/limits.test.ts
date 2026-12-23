@@ -285,3 +285,11 @@ test("masking the longest allowed text stays fast", async () => {
     assert.ok(Date.now() - t < 1000);
   }
 });
+
+test("the wider review is told which clauses of this contract type are usually lawful", async () => {
+  const { CATALOG } = await import("../lib/catalog");
+  answer = () => ({ content: '{"points":[]}' });
+  await call("review", { type: "rental", clauses: [{ id: "c1", text: "Schönheitsreparaturen im Allgemeinen alle fünf Jahre." }] });
+  const prompt = JSON.stringify(modelCalls[0].messages);
+  for (const r of CATALOG) assert.equal(prompt.includes(JSON.stringify(r.notFlag).slice(1, -1)), r.type === "rental", r.id);
+});
